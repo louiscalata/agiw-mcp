@@ -42,6 +42,7 @@ Fail closed on vendor hashes, tickets, keys, and model URLs.
 - `tests/` — `unittest` modules. They do not use the network.
 - `scripts/scrub_check.py`, `scripts/stdio_handshake.py`,
   `scripts/installed_smoke.py`, `scripts/suite_compat.py`.
+- `scripts/vendor-sync.py` and `scripts/NISI_SYNC.md` — Nisi release sync and bump instructions.
 - `.github/workflows/ci.yml` — CI. `pyproject.toml` — metadata and Ruff.
 
 ## Commands
@@ -69,7 +70,7 @@ use the existing Mac runner (`mac-m5`); same-repo Windows jobs use the PC
 (`pc-win`). Fork pull requests use GitHub-hosted runners.
 
 - `lint`: Ruff 0.17.4, pinned. `ruff check` and `ruff format --check` on `src`,
-  `tests`, and `scripts`.
+  `tests`, and `scripts`. `Check vendored Nisi` verifies the file tree and the runtime pin offline.
 - `test`: Python 3.10, 3.12, 3.13 and 3.14 with Node 22, plus Python 3.13 with
   Node 24, on Linux and macOS. Scrub, `compileall -q src`, and unit tests.
   `fail-fast` is false.
@@ -152,10 +153,11 @@ Include `message: "<stage> attempt <n> <status>"` only for negotiated protocol
 `2025-03-26` or newer. Do not emit progress after cancellation or the final
 result. Without a valid token, keep MCP stdout frames unchanged.
 
-Update `src/agiw_mcp/vendor/nisi/` only through AGIW Suite's bundle script,
-`bundle_nisi.py`. Do not hand-edit the package, `manifest.json`, or the pinned
-manifest hash in `nisi.py`. The server checks that hash and every file hash
-before a run. This repository does not contain the bundle script.
+Update `src/agiw_mcp/vendor/nisi/` through `scripts/vendor-sync.py` as described
+in `scripts/NISI_SYNC.md`. Keep the generated package and manifest together.
+Update the pins in `nisi.py` and the release record in `PROVENANCE.md` when
+bumping Nisi. Merge the matching AGIW Suite bundle to `main` before the MCP
+bump so `suite-compat` verifies the same release.
 
 A ticket is `{ticketId, claimState, writeScope, owner}`. Only `Granted` or
 `Active` is admitted. It is optional unless `require_ticket` is true

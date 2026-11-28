@@ -18,6 +18,12 @@ and of every listed file before each run. Those Nisi files are kept in sync
 with AGIW Suite's `vendor/nisi` tree. They are not the Nisi tree from AGIW
 Suite's `v1.0.0` tag.
 
+`scripts/vendor-sync.py` is copied byte for byte from `louiscalata/nisi` at
+`scripts/vendor-sync.py`. Upstream commit `9750bdc09c016c15c3f371f73e51194ff388fdbd`
+introduced the script. This copy includes the review fixes in Nisi PR #133.
+SPDX: `Apache-2.0`. SHA-256 of this copy:
+`63eea319e1377208ca15d7bb4fd8bc7d64bda5006520152ee1378d1fe7bb3ca5`.
+
 | File in this repository | Source path in agiw-suite | SPDX | SHA-256 |
 |---|---|---|---|
 | `LICENSE` | `LICENSE` | Apache-2.0 | `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4` |

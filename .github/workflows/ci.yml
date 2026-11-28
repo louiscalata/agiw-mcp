@@ -31,7 +31,12 @@ jobs:
       - name: Ruff format
         run: ruff format --check --diff src tests scripts
       - name: Check vendored Nisi
-        run: python -B scripts/vendor-sync.py check --dest src/agiw_mcp/vendor/nisi
+        env:
+          PYTHONPATH: src
+          PYTHONWARNINGS: error
+        run: |
+          python -B scripts/vendor-sync.py check --dest src/agiw_mcp/vendor/nisi
+          python -B -c 'from agiw_mcp.nisi import verify_vendor; verify_vendor()'
 
   test:
     name: Python ${{ matrix.python }} / Node ${{ matrix.node }} / ${{ matrix.os }}
