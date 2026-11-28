@@ -314,7 +314,6 @@ class BoundaryFuzzTests(IsolatedTestCase):
                 nisi._parse_output(rejected, {})
             self.assertEqual(caught.exception.code, "NISI_RUNNER_FAILED")
 
-    @unittest.skip("Nisi result parser raises TypeError for array and object outcomes instead of NISI_RUNNER_FAILED")
     def test_runner_rejects_non_scalar_outcome(self):
         for outcome in ([], {}):
             with self.subTest(outcome=outcome):
