@@ -19,10 +19,13 @@ with AGIW Suite's `vendor/nisi` tree. They are not the Nisi tree from AGIW
 Suite's `v1.0.0` tag.
 
 `scripts/vendor-sync.py` is copied byte for byte from `louiscalata/nisi` at
-`scripts/vendor-sync.py`. Upstream commit `9750bdc09c016c15c3f371f73e51194ff388fdbd`
-introduced the script. This copy includes the review fixes in Nisi PR #133.
-SPDX: `Apache-2.0`. SHA-256 of this copy:
-`ecb0670aa893af23e880eee8dbe5a42ceef997e431fa75bb1dc18bcf61c0995d`.
+`scripts/vendor-sync.py`. Nisi PR #133 implements issue louiscalata/nisi#128.
+The exact upstream script is
+[Git blob `8e3196ce9181cf7058f91636c45f094743c297af`](https://api.github.com/repos/louiscalata/nisi/git/blobs/8e3196ce9181cf7058f91636c45f094743c297af).
+The matching guide at `docs/consuming.md` is
+[Git blob `60a2e808e06fe9b52a74d69654fdbf194a6f95e4`](https://api.github.com/repos/louiscalata/nisi/git/blobs/60a2e808e06fe9b52a74d69654fdbf194a6f95e4).
+SPDX `Apache-2.0`. Script SHA-256
+`05e1783ed224c24a99ea942c10e198b25a0c48670dc2bcb071877020b46ea9cb`.
 
 | File in this repository | Source path in agiw-suite | SPDX | SHA-256 |
 |---|---|---|---|

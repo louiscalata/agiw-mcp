@@ -146,6 +146,7 @@ jobs:
               "scripts/suite_compat.py",
               "scripts/vendor-sync.py",
               "scripts/NISI_SYNC.md",
+              "PROVENANCE.md",
           ]
           missing = [item for item in required if f"{root}/{item}" not in names]
           if missing:

@@ -5,3 +5,4 @@ include tests/test_support/rpc_serve_golden/README.md
 include tests/test_support/jev_analyse_golden/cases.json
 recursive-include scripts *.py
 include scripts/NISI_SYNC.md
+include PROVENANCE.md
