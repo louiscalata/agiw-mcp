@@ -682,7 +682,8 @@ def _parse_output(raw: bytes, request: dict) -> dict:
             )
         raise ToolError("NISI_RUNNER_FAILED", "The Nisi runner refused the request.", runnerCode=code)
     report = value.get("report")
-    if not isinstance(report, dict) or report.get("outcome") not in OUTCOMES:
+    outcome = report.get("outcome") if isinstance(report, dict) else None
+    if not isinstance(outcome, str) or outcome not in OUTCOMES:
         raise ToolError("NISI_RUNNER_FAILED", "The Nisi runner did not return a valid report.")
     return value
 
