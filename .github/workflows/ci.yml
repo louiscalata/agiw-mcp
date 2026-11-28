@@ -144,6 +144,8 @@ jobs:
               "scripts/run_unittest.py",
               "scripts/stdio_handshake.py",
               "scripts/suite_compat.py",
+              "scripts/vendor-sync.py",
+              "scripts/NISI_SYNC.md",
           ]
           missing = [item for item in required if f"{root}/{item}" not in names]
           if missing:

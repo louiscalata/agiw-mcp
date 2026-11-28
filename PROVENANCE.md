@@ -22,7 +22,7 @@ Suite's `v1.0.0` tag.
 `scripts/vendor-sync.py`. Upstream commit `9750bdc09c016c15c3f371f73e51194ff388fdbd`
 introduced the script. This copy includes the review fixes in Nisi PR #133.
 SPDX: `Apache-2.0`. SHA-256 of this copy:
-`63eea319e1377208ca15d7bb4fd8bc7d64bda5006520152ee1378d1fe7bb3ca5`.
+`ecb0670aa893af23e880eee8dbe5a42ceef997e431fa75bb1dc18bcf61c0995d`.
 
 | File in this repository | Source path in agiw-suite | SPDX | SHA-256 |
 |---|---|---|---|
