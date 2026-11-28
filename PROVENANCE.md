@@ -9,25 +9,16 @@ byte-identical in AGIW Suite's `v1.0.0` tag (commit
 listed file is licensed under Apache-2.0 (SPDX: `Apache-2.0`) by the same
 copyright holder, Louis Calata.
 
-The vendored Nisi files are themselves the public Nisi v0.3.2 release
+The vendored Nisi files come from the public Nisi v0.3.2 release
 (https://github.com/louiscalata/nisi/releases/tag/v0.3.2, source commit
 `40f23fee7fa545544a1e5fcbcc95687c8bb97069`), as pinned by
 `src/agiw_mcp/vendor/nisi/manifest.json`. agiw-mcp checks the SHA-256 of that
 manifest (`53940edc65d014c163bf5e34c8243835cd3c068f860e25b5e814a20fe6aafb87`)
-and of every listed file before each run. Those Nisi files are kept in sync
-with AGIW Suite's `vendor/nisi` tree. They are not the Nisi tree from AGIW
-Suite's `v1.0.0` tag.
+and of every listed file before each run. MCP syncs directly from the pinned
+GitHub release. Suite pins the same release independently, and CI checks that
+the two bundles agree.
 
-`scripts/vendor-sync.py` is copied byte for byte from `louiscalata/nisi` at
-`scripts/vendor-sync.py`. Nisi PR #133 implements issue louiscalata/nisi#128.
-The exact upstream script is
-[Git blob `8e3196ce9181cf7058f91636c45f094743c297af`](https://api.github.com/repos/louiscalata/nisi/git/blobs/8e3196ce9181cf7058f91636c45f094743c297af).
-The matching guide at `docs/consuming.md` is
-[Git blob `60a2e808e06fe9b52a74d69654fdbf194a6f95e4`](https://api.github.com/repos/louiscalata/nisi/git/blobs/60a2e808e06fe9b52a74d69654fdbf194a6f95e4).
-SPDX `Apache-2.0`. Script SHA-256
-`05e1783ed224c24a99ea942c10e198b25a0c48670dc2bcb071877020b46ea9cb`.
-
-| File in this repository | Source path in agiw-suite | SPDX | SHA-256 |
+| File in this repository | Original copy path in agiw-suite | SPDX | SHA-256 |
 |---|---|---|---|
 | `LICENSE` | `LICENSE` | Apache-2.0 | `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4` |
 | `src/agiw_mcp/vendor/nisi/manifest.json` | `vendor/nisi/manifest.json` | Apache-2.0 | `53940edc65d014c163bf5e34c8243835cd3c068f860e25b5e814a20fe6aafb87` |
@@ -53,6 +44,16 @@ SPDX `Apache-2.0`. Script SHA-256
 | `src/agiw_mcp/vendor/nisi/package/serialization/canonical-json-v1.mjs` | `vendor/nisi/package/serialization/canonical-json-v1.mjs` | Apache-2.0 | `1e5eb6222da2c7baae3cd45a5077ccc1e8ae25b5bc184646d9e55170dec53625` |
 | `src/agiw_mcp/vendor/nisi/package/workflow/contracts.mjs` | `vendor/nisi/package/workflow/contracts.mjs` | Apache-2.0 | `e5a8eb5f33975756b15a17fa9875959a7999db2f683dbfa90d001605948bc928` |
 | `src/agiw_mcp/vendor/nisi/package/workflow/engine.mjs` | `vendor/nisi/package/workflow/engine.mjs` | Apache-2.0 | `ce4879c99e379d70ef6bde41d1bfd65b83cede30470e9382fe4238bb107e803f` |
+
+The sync script is copied byte for byte from the local checkout for the open
+[Nisi PR #133](https://github.com/louiscalata/nisi/pull/133), which implements
+louiscalata/nisi#128. The recorded blobs identify the local revision pending
+publication. The accompanying guide at `docs/consuming.md` has Git blob
+`a4689dc8b46273f4adab3da80a34fb409b0e768b`.
+
+| File in this repository | Source path in louiscalata/nisi | SPDX | Git blob | SHA-256 |
+|---|---|---|---|---|
+| `scripts/vendor-sync.py` | `scripts/vendor-sync.py` | Apache-2.0 | `1137997501c6d47312f6a3caabc6518a0a66fc0d` | `9fbe227a04e829928a49d706cb3d8b63fc86cf1092ea7384020cd8f600cfeaf9` |
 
 ## Referenced, not copied
 
