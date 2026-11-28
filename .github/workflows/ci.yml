@@ -30,6 +30,8 @@ jobs:
         run: ruff check --output-format github src tests scripts
       - name: Ruff format
         run: ruff format --check --diff src tests scripts
+      - name: Check vendored Nisi
+        run: python -B scripts/vendor-sync.py check --dest src/agiw_mcp/vendor/nisi
 
   test:
     name: Python ${{ matrix.python }} / Node ${{ matrix.node }} / ${{ matrix.os }}
