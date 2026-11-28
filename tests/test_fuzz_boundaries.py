@@ -4,18 +4,20 @@
 
 from __future__ import annotations
 
+from functools import partial
 import os
 from pathlib import Path
 import random
 import stat
-from threading import Event
+import subprocess
+import sys
+from tempfile import TemporaryFile
 from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from test_nisi_progress import EVENT, RESULT
-from test_reader_limits import within
-from test_rpc import _initialize, exchange, frame
+from support import NISI_EVENT, NISI_RESULT
+from test_support.rpc import exchange, frame, initialize
 
 from agiw_mcp import consent, jev, nisi, rpc, tools
 from agiw_mcp.config import Config
@@ -68,7 +70,7 @@ def _rpc_cases(rng):
         "negotiated batch",
         [
             batch,
-            frame(_initialize("2025-03-26")),
+            frame(initialize("2025-03-26")),
             batch,
             frame([notification] * rng.randrange(1, 8)),
             frame([]),
@@ -141,7 +143,7 @@ def _tool_cases(rng):
     yield (
         "agiw_nisi_run",
         {**base, "ticket": {**ticket, "claimState": f"Pending-{rng.randrange(100)}"}},
-        ("TICKET_NOT_ADMISSIBLE"),
+        "TICKET_NOT_ADMISSIBLE",
     )
 
 
@@ -174,54 +176,69 @@ class BoundaryFuzzTests(unittest.TestCase):
         seed = int(os.environ.get("AGIW_MCP_FUZZ_SEED", str(DEFAULT_SEED)), 0)
         iterations = int(os.environ.get("AGIW_MCP_FUZZ_ITERATIONS", str(DEFAULT_ITERATIONS)))
         self.assertGreater(iterations, 0, "AGIW_MCP_FUZZ_ITERATIONS must be positive")
+        command = [sys.executable, "-B", str(Path(__file__).resolve()), str(seed), str(iterations)]
+        with TemporaryFile() as checkpoint:
+
+            def failure_context():
+                checkpoint.seek(0)
+                case = checkpoint.read().decode("ascii") or "case=child startup"
+                return f"seed={seed}, iterations={iterations}, {case}"
+
+            try:
+                child = subprocess.run(
+                    command,
+                    stdin=subprocess.DEVNULL,
+                    stdout=checkpoint,
+                    stderr=subprocess.PIPE,
+                    check=False,
+                    timeout=WALL_SECONDS,
+                )
+            except subprocess.TimeoutExpired as exc:
+                raise AssertionError(f"fuzz child timed out after {WALL_SECONDS} s: {failure_context()}") from exc
+            if child.returncode:
+                self.fail(f"{failure_context()}\n{child.stderr.decode('utf-8', errors='replace')}")
+
+    def _run_cases(self, seed, iterations, checkpoint):
         rng = random.Random(seed)
-        stopped = Event()
-        current = (0, "setup", None)
-        index = 0
 
-        def set_case(label, raw):
-            nonlocal current
-            current = (index, label, raw)
+        def record_case(index, label, raw):
+            checkpoint.seek(0)
+            checkpoint.write(f"iteration={index}/{iterations}, case={label}, input={raw!a}".encode("ascii"))
+            checkpoint.truncate()
+            checkpoint.flush()
 
-        def run():
-            nonlocal current, index
-            disclosure = consent.disclosure_sha256()
-            self._check_large_frames(rng, set_case)
-            for index in range(1, iterations + 1):
-                if stopped.is_set():
-                    return
-                current = (index, "generate cases", None)
-                for label, raw, expected in _rpc_cases(rng):
-                    set_case(label, raw)
-                    replies = exchange(*raw)
-                    if label == "negotiated batch":
-                        init = replies.pop(1)
-                        self.assertEqual(init["id"], "init")
-                        self.assertEqual(init["result"]["protocolVersion"], "2025-03-26")
-                    self.assertEqual(replies, expected)
-                self._check_tools(rng, set_case)
-                self._check_consent(rng, disclosure, set_case)
-                self._check_runner(rng, set_case)
-
-        try:
-            within(WALL_SECONDS, run)
-        except Exception as exc:
-            number, label, raw = current
-            raise AssertionError(f"seed={seed}, iteration={number}/{iterations}, case={label}, input={raw!r}") from exc
-        finally:
-            stopped.set()
+        disclosure = consent.disclosure_sha256()
+        self._check_large_frames(rng, partial(record_case, 0))
+        for index in range(1, iterations + 1):
+            set_case = partial(record_case, index)
+            set_case("generate cases", None)
+            for label, raw, expected in _rpc_cases(rng):
+                set_case(label, raw)
+                replies = exchange(*raw)
+                if label == "negotiated batch":
+                    init = replies.pop(1)
+                    self.assertEqual(init["id"], "init")
+                    self.assertEqual(init["result"]["protocolVersion"], "2025-03-26")
+                self.assertEqual(replies, expected)
+            self._check_tools(rng, set_case)
+            self._check_consent(rng, disclosure, set_case)
+            self._check_runner(rng, set_case)
 
     def _check_large_frames(self, rng, set_case):
-        prefix, suffix = b'{"x":"', b'"}\n'
-        limit = rpc.MAX_LINE_BYTES - len(prefix + suffix)
+        prefix, suffix = b'{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":"', b'"}}'
+        limit = rpc.MAX_LINE_BYTES - len(prefix) - len(suffix)
         ping = frame({"jsonrpc": "2.0", "id": 0, "method": "ping"})
         pong = {"jsonrpc": "2.0", "id": 0, "result": {}}
+        accepted = {**pong, "id": 1}
+        rejected = _error(None, -32700, "Parse error: frame too large")
         for size, expected in (
-            (limit - rng.randrange(4096), _error(None, -32600, "Invalid Request")),
-            (limit + rng.randrange(2, 4096), _error(None, -32700, "Parse error: frame too large")),
+            (limit, accepted),
+            (limit + 1, rejected),
+            (limit - rng.randrange(4096), accepted),
+            (limit + rng.randrange(2, 4096), rejected),
         ):
-            set_case("large stdio line", (prefix, f"repeat b'x' {size} times", suffix, ping))
-            self.assertEqual(exchange(prefix + b"x" * size + suffix, ping), [expected, pong])
+            set_case("large stdio line", (prefix, f"repeat b'x' {size} times", suffix + b"\n", ping))
+            self.assertEqual(exchange(prefix + b"x" * size + suffix + b"\n", ping), [expected, pong])
 
     def _check_tools(self, rng, set_case):
         blocked = AssertionError("fuzz case crossed a side-effect boundary")
@@ -259,11 +276,11 @@ class BoundaryFuzzTests(unittest.TestCase):
                 self.assertIs(consent.consent_recorded(), granted)
 
     def _check_runner(self, rng, set_case):
-        event = {**EVENT, "attempt": rng.randrange(4)}
+        event = {**NISI_EVENT, "attempt": rng.randrange(4)}
         field = rng.choice(tuple(event))
         invalid_event = {**event, field: True if field == "attempt" else _wrong_type(rng)}
-        result = {**RESULT, "report": {"outcome": rng.choice(sorted(nisi.OUTCOMES))}}
-        bad_result = {**RESULT, "report": {"outcome": rng.choice([None, False, 0, "unknown"])}}
+        result = {**NISI_RESULT, "report": {"outcome": rng.choice(sorted(nisi.OUTCOMES))}}
+        bad_result = {**NISI_RESULT, "report": {"outcome": rng.choice([None, False, 0, "unknown"])}}
         noise = b"\n".join((_bad_utf8(rng), _malformed(rng), frame(invalid_event).rstrip(b"\n"))) + b"\n"
         raw = noise + frame(event) + frame(result) + frame(event)
         split = rng.randrange(1, len(raw))
@@ -286,5 +303,9 @@ class BoundaryFuzzTests(unittest.TestCase):
         for outcome in ([], {}):
             with self.subTest(outcome=outcome):
                 with self.assertRaises(ToolError) as caught:
-                    nisi._parse_output(frame({**RESULT, "report": {"outcome": outcome}}), {})
+                    nisi._parse_output(frame({**NISI_RESULT, "report": {"outcome": outcome}}), {})
                 self.assertEqual(caught.exception.code, "NISI_RUNNER_FAILED")
+
+
+if __name__ == "__main__":
+    BoundaryFuzzTests()._run_cases(int(sys.argv[1]), int(sys.argv[2]), sys.stdout.buffer)

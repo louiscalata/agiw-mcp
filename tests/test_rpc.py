@@ -11,19 +11,9 @@ from unittest import mock
 
 from support import IsolatedTestCase, ROOT, subprocess_env
 from test_rpc_progress import _EVENT, _session
+from test_support.rpc import INIT, exchange, frame, initialize
 
 from agiw_mcp import rpc
-
-
-def exchange(*frames: bytes) -> list[dict]:
-    stdin = io.BytesIO(b"".join(frames))
-    stdout = io.BytesIO()
-    rpc.serve(stdin, stdout)
-    return [json.loads(line) for line in stdout.getvalue().splitlines()]
-
-
-def frame(message) -> bytes:
-    return json.dumps(message).encode() + b"\n"
 
 
 def _batch_bytes(members: list) -> bytes:
@@ -34,23 +24,6 @@ def _batch_bytes(members: list) -> bytes:
     session.negotiated_version = "2025-03-26"
     session.loop()
     return stdout.getvalue()
-
-
-def _initialize(version: str) -> dict:
-    return {
-        "jsonrpc": "2.0",
-        "id": "init",
-        "method": "initialize",
-        "params": {**INIT["params"], "protocolVersion": version},
-    }
-
-
-INIT = {
-    "jsonrpc": "2.0",
-    "id": 1,
-    "method": "initialize",
-    "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}},
-}
 
 
 class RpcTests(IsolatedTestCase):
@@ -64,7 +37,7 @@ class RpcTests(IsolatedTestCase):
 
     def test_stdio_batches_are_enabled_only_after_2025_03_26_negotiation(self):
         members = [{"jsonrpc": "2.0", "id": index, "method": "ping"} for index in range(2)]
-        replies = exchange(frame(_initialize("2025-03-26")), frame(members))
+        replies = exchange(frame(initialize("2025-03-26")), frame(members))
         self.assertEqual(replies[0]["result"]["protocolVersion"], "2025-03-26")
         self.assertEqual(
             replies[1],
@@ -78,7 +51,7 @@ class RpcTests(IsolatedTestCase):
             if version == "2025-03-26":
                 continue
             with self.subTest(version=version):
-                output = exchange(frame(_initialize(version)), frame(members))
+                output = exchange(frame(initialize(version)), frame(members))
                 negotiated = output[0]["result"]["protocolVersion"]
                 self.assertEqual(
                     negotiated, version if version in rpc.SUPPORTED_PROTOCOLS else rpc.SUPPORTED_PROTOCOLS[0]
@@ -135,7 +108,7 @@ class RpcTests(IsolatedTestCase):
         self.assertIsNone(rpc.handle({"jsonrpc": "2.0", "id": "response", "result": {}}))
 
     def test_empty_batch_is_invalid_and_valid_notification_batch_is_silent(self):
-        empty = exchange(frame(_initialize("2025-03-26")), frame([]))
+        empty = exchange(frame(initialize("2025-03-26")), frame([]))
         self.assertEqual(len(empty), 2)
         self.assertEqual(
             empty[1], {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request"}}
@@ -145,7 +118,7 @@ class RpcTests(IsolatedTestCase):
             {"jsonrpc": "2.0", "method": "notifications/initialized"},
             {"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": "absent"}},
         ]
-        silent = exchange(frame(_initialize("2025-03-26")), frame(notifications))
+        silent = exchange(frame(initialize("2025-03-26")), frame(notifications))
         self.assertEqual(len(silent), 1)
         self.assertEqual(silent[0]["id"], "init")
 
@@ -155,7 +128,7 @@ class RpcTests(IsolatedTestCase):
             "method": "tools/call",
             "params": {"name": "agiw_nisi_run", "arguments": {}},
         }
-        idless_initialize = _initialize("2025-03-26")
+        idless_initialize = initialize("2025-03-26")
         idless_initialize.pop("id")
         modern_notification = {
             "jsonrpc": "2.0",
@@ -194,7 +167,7 @@ class RpcTests(IsolatedTestCase):
             rpc.CLIENT_CAPABILITIES_KEY: {},
         }
         members = [
-            _initialize("2025-03-26") | {"id": "nested-init"},
+            initialize("2025-03-26") | {"id": "nested-init"},
             {
                 "jsonrpc": "2.0",
                 "id": "modern",
@@ -257,7 +230,7 @@ class RpcTests(IsolatedTestCase):
 
     def test_more_than_16_synchronous_batch_members_do_not_use_pending_frame_slots(self):
         members = [{"jsonrpc": "2.0", "id": index, "method": "ping"} for index in range(24)]
-        replies = exchange(frame(_initialize("2025-03-26")), frame(members))
+        replies = exchange(frame(initialize("2025-03-26")), frame(members))
         self.assertEqual(len(replies), 2)
         self.assertEqual(len(replies[1]), 24)
         self.assertEqual([reply["id"] for reply in replies[1]], list(range(24)))

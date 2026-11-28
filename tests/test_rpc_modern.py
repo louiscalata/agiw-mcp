@@ -4,14 +4,15 @@
 
 from __future__ import annotations
 
-import io
 import json
 import queue
 import threading
 import unittest
 from unittest import mock
 
+from support import NISI_EVENT as EVENT
 from support import IsolatedTestCase
+from test_support.rpc import INIT, exchange, frame
 
 from agiw_mcp import nisi, rpc
 
@@ -29,24 +30,6 @@ TOOL_NAMES = [
     "agiw_jev_post",
     "agiw_nisi_run",
 ]
-INIT = {
-    "jsonrpc": "2.0",
-    "id": 1,
-    "method": "initialize",
-    "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}},
-}
-EVENT = {"kind": "agiw-mcp.nisi-event.v1", "stage": "author", "attempt": 0, "status": "started"}
-
-
-def exchange(*frames: bytes) -> list[dict]:
-    stdin = io.BytesIO(b"".join(frames))
-    stdout = io.BytesIO()
-    rpc.serve(stdin, stdout)
-    return [json.loads(line) for line in stdout.getvalue().splitlines()]
-
-
-def frame(message) -> bytes:
-    return json.dumps(message).encode() + b"\n"
 
 
 def request(method: str, params: dict, identifier=1) -> dict:
