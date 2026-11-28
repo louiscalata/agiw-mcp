@@ -1,4 +1,4 @@
-# Keep the pinned manifest and other text files as LF.
+# Keep text files as LF by default.
 * text=auto eol=lf
 # Preserve release bytes so Windows CRLF conversion cannot break the manifest hash check.
-src/agiw_mcp/vendor/nisi/package/** -text !eol
+src/agiw_mcp/vendor/nisi/** -text !eol

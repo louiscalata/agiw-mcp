@@ -16,7 +16,7 @@ The vendored Nisi files come from the public Nisi v0.3.2 release
 manifest (`53940edc65d014c163bf5e34c8243835cd3c068f860e25b5e814a20fe6aafb87`)
 and of every listed file before each run. MCP syncs directly from the pinned
 GitHub release. Suite pins the same release independently, and CI checks that
-the two bundles agree.
+the manifest pins agree.
 
 | File in this repository | Original copy path in agiw-suite | SPDX | SHA-256 |
 |---|---|---|---|
@@ -45,15 +45,16 @@ the two bundles agree.
 | `src/agiw_mcp/vendor/nisi/package/workflow/contracts.mjs` | `vendor/nisi/package/workflow/contracts.mjs` | Apache-2.0 | `e5a8eb5f33975756b15a17fa9875959a7999db2f683dbfa90d001605948bc928` |
 | `src/agiw_mcp/vendor/nisi/package/workflow/engine.mjs` | `vendor/nisi/package/workflow/engine.mjs` | Apache-2.0 | `ce4879c99e379d70ef6bde41d1bfd65b83cede30470e9382fe4238bb107e803f` |
 
-The sync script is copied byte for byte from the local checkout for the open
-[Nisi PR #133](https://github.com/louiscalata/nisi/pull/133), which implements
-louiscalata/nisi#128. The recorded blobs identify the local revision pending
-publication. The accompanying guide at `docs/consuming.md` has Git blob
-`a4689dc8b46273f4adab3da80a34fb409b0e768b`.
+The sync script is copied byte for byte from `scripts/vendor-sync.py` in Nisi's
+working tree for louiscalata/nisi#128. The recorded hashes identify the copy.
+The accompanying `docs/consuming.md` has Git blob
+`eee1db9316cd7bc7d0cee4f6da89f9e5917d83bc`. The [base
+revision](https://github.com/louiscalata/nisi/blob/0d79e35dc5d9c777aecf1a43ead28bb1f476ed97/scripts/vendor-sync.py)
+predates the review fixes in this copy.
 
 | File in this repository | Source path in louiscalata/nisi | SPDX | Git blob | SHA-256 |
 |---|---|---|---|---|
-| `scripts/vendor-sync.py` | `scripts/vendor-sync.py` | Apache-2.0 | `1137997501c6d47312f6a3caabc6518a0a66fc0d` | `9fbe227a04e829928a49d706cb3d8b63fc86cf1092ea7384020cd8f600cfeaf9` |
+| `scripts/vendor-sync.py` | `scripts/vendor-sync.py` | Apache-2.0 | `3255f7caf5ee69d351a0931fa274f17b52d1cee9` | `5db2fedb24d2f840b39f9ffea735db5ebc8065ca884ac5aef2e3d3936527af27` |
 
 ## Referenced, not copied
 
