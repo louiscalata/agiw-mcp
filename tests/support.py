@@ -88,6 +88,8 @@ CLEARED_ENV = (
     "AGIW_MCP_TICKET_DIR",
     "AGIW_MCP_REVIEWER_BASE_URL",
 )
+NISI_EVENT = {"kind": "agiw-mcp.nisi-event.v1", "stage": "author", "attempt": 0, "status": "started"}
+NISI_RESULT = {"kind": "agiw-mcp.nisi-run.v1", "report": {"outcome": "COMPLETED"}}
 
 
 class IsolatedTestCase(unittest.TestCase):

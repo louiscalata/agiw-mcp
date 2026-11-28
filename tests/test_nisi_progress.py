@@ -11,13 +11,12 @@ import sys
 import threading
 from unittest import mock
 
+from support import NISI_EVENT as EVENT
+from support import NISI_RESULT as RESULT
 from support import IsolatedTestCase
 
 from agiw_mcp import nisi
 from agiw_mcp.errors import ToolError
-
-EVENT = {"kind": "agiw-mcp.nisi-event.v1", "stage": "author", "attempt": 0, "status": "started"}
-RESULT = {"kind": "agiw-mcp.nisi-run.v1", "report": {"outcome": "COMPLETED"}}
 
 
 def line(value):
