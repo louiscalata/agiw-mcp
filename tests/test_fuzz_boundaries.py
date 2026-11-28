@@ -12,11 +12,12 @@ import stat
 import subprocess
 import sys
 from tempfile import TemporaryFile
+import threading
 from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from support import NISI_EVENT, NISI_RESULT
+from support import NISI_EVENT, NISI_RESULT, ROOT, IsolatedTestCase, subprocess_env
 from test_support.rpc import exchange, frame, initialize
 
 from agiw_mcp import consent, jev, nisi, rpc, tools
@@ -129,7 +130,7 @@ def _tool_cases(rng):
     yield "agiw_nisi_run", {}, "INPUT_INVALID"
     invalid_fields = {
         "task": _wrong_type(rng),
-        "files": [{"path": path, "content": rng.choice(["\x00", "\ud800", _wrong_type(rng)])}],
+        "files": [{"path": "src/existing.py", "content": rng.choice(["\x00", "\ud800", _wrong_type(rng)])}],
         "new_files": rng.choice([[], [path, path.upper()], ["../" + path], [_wrong_type(rng)]]),
         "acceptance_criteria": [_wrong_type(rng)],
         "assertions": [{"path": path, "contains": _wrong_type(rng)}],
@@ -171,12 +172,25 @@ def _consent_cases(rng, disclosure):
     ]
 
 
-class BoundaryFuzzTests(unittest.TestCase):
+class BoundaryFuzzTests(IsolatedTestCase):
     def test_seeded_boundaries(self):
         seed = int(os.environ.get("AGIW_MCP_FUZZ_SEED", str(DEFAULT_SEED)), 0)
         iterations = int(os.environ.get("AGIW_MCP_FUZZ_ITERATIONS", str(DEFAULT_ITERATIONS)))
         self.assertGreater(iterations, 0, "AGIW_MCP_FUZZ_ITERATIONS must be positive")
-        command = [sys.executable, "-B", str(Path(__file__).resolve()), str(seed), str(iterations)]
+        self._run_worker("test_fuzz_boundaries._seeded_worker", seed, iterations)
+
+    def test_worker_reports_background_failure(self):
+        with self.assertRaisesRegex(AssertionError, "RuntimeError: fuzz worker background failure"):
+            self._run_worker("test_fuzz_boundaries._background_failure_worker", DEFAULT_SEED, DEFAULT_ITERATIONS)
+
+    def _run_worker(self, worker, seed, iterations):
+        command = [sys.executable, "-B", str(ROOT / "scripts" / "run_unittest.py"), worker]
+        env = subprocess_env(
+            self.config_dir,
+            PYTHONPATH=str(ROOT / "tests"),
+            AGIW_MCP_FUZZ_SEED=str(seed),
+            AGIW_MCP_FUZZ_ITERATIONS=str(iterations),
+        )
         with TemporaryFile() as checkpoint:
 
             def failure_context():
@@ -190,6 +204,7 @@ class BoundaryFuzzTests(unittest.TestCase):
                     stdin=subprocess.DEVNULL,
                     stdout=checkpoint,
                     stderr=subprocess.PIPE,
+                    env=env,
                     check=False,
                     timeout=WALL_SECONDS,
                 )
@@ -250,6 +265,7 @@ class BoundaryFuzzTests(unittest.TestCase):
             mock.patch.object(jev.keys, "read_key", side_effect=blocked),
             mock.patch.object(jev, "request_json", side_effect=blocked),
             mock.patch.object(consent, "consent_recorded", return_value=False),
+            mock.patch.object(consent, "write_private_json", side_effect=blocked),
             mock.patch.object(consent, "show", side_effect=blocked),
             mock.patch.object(consent, "revoke", side_effect=blocked),
         ):
@@ -307,5 +323,22 @@ class BoundaryFuzzTests(unittest.TestCase):
                 self.assertEqual(caught.exception.code, "NISI_RUNNER_FAILED")
 
 
-if __name__ == "__main__":
-    BoundaryFuzzTests()._run_cases(int(sys.argv[1]), int(sys.argv[2]), sys.stdout.buffer)
+def _seeded_worker():
+    def run():
+        seed = int(os.environ["AGIW_MCP_FUZZ_SEED"])
+        iterations = int(os.environ["AGIW_MCP_FUZZ_ITERATIONS"])
+        BoundaryFuzzTests()._run_cases(seed, iterations, sys.stdout.buffer)
+
+    return unittest.FunctionTestCase(run)
+
+
+def _background_failure_worker():
+    def fail():
+        raise RuntimeError("fuzz worker background failure")
+
+    def run():
+        thread = threading.Thread(target=fail)
+        thread.start()
+        thread.join()
+
+    return unittest.FunctionTestCase(run)
