@@ -22,6 +22,13 @@ python3 -m compileall -q src
 
 CI also runs Ruff 0.17.4, pinned: `ruff check src tests scripts` and `ruff format --check src tests scripts`. The rules and layout are in [docs/python-style.md](docs/python-style.md) and `pyproject.toml`. CI also installs the built wheel and sdist outside the checkout. The tests do not use the network: model and Jev calls are local fakes, and a socket guard blocks anything else. Node 22 or newer runs the real Nisi runner; without it, a fake runner covers the Python side.
 
+The Python boundary fuzz test runs during normal unit test discovery. It uses seed `113`, runs 64 iterations, and has a 15-second deadline. Set `AGIW_MCP_FUZZ_SEED` to replay a seed and `AGIW_MCP_FUZZ_ITERATIONS` to widen a local run within the same deadline.
+
+```bash
+AGIW_MCP_FUZZ_SEED=113 AGIW_MCP_FUZZ_ITERATIONS=256 \
+  python3 -B scripts/run_unittest.py discover -s tests -p test_fuzz_boundaries.py -v
+```
+
 A pull request that changes install or the MCP entry point should say which install command was run and what `agiw-mcp --version` and the stdio handshake printed. `python3 scripts/stdio_handshake.py agiw-mcp` does that handshake once the command is on `PATH`.
 
 Windows CI runs Python 3.12 and Node.js 22. Ticket admission is refused on Windows, and its admission tests are skipped there. Describe that limitation when a change touches tickets.
