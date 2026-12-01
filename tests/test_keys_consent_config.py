@@ -163,6 +163,11 @@ class ConsentTests(IsolatedTestCase):
                 path.write_text(raw, encoding="utf-8")
                 self.assertIsNone(consent._read())
 
+    def test_non_boolean_granted_value_does_not_count_as_consent(self):
+        record = {"schema": 1, "granted": 1, "disclosureSha256": consent.disclosure_sha256()}
+        with mock.patch.object(consent, "_read", return_value=record):
+            self.assertFalse(consent.consent_recorded())
+
     def test_read_accepts_writer_generated_consent_records(self):
         consent.grant(consent.disclosure_sha256())
         granted = consent._read()
