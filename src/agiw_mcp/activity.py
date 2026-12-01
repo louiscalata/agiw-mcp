@@ -150,7 +150,51 @@ def _close_quietly(fd: int) -> None:
         pass
 
 
-def _record_jev_line(directory: Path, line: str) -> bool:
+def _repair_incomplete_tail(path: str, kwargs: dict[str, int]) -> bool:
+    """Discard an unterminated final JSONL record left by a process killed during append.
+
+    Call only while holding the corresponding writer lock. A complete newline-terminated
+    record is left untouched; earlier records are preserved byte for byte.
+    """
+    flags = os.O_RDWR | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    try:
+        fd = os.open(path, flags, **kwargs)
+    except FileNotFoundError:
+        return True
+    try:
+        opened = os.fstat(fd)
+        if not stat.S_ISREG(opened.st_mode) or opened.st_nlink != 1:
+            return False
+        try:
+            current = os.stat(path, follow_symlinks=False, **kwargs)
+        except FileNotFoundError:
+            return False
+        if (opened.st_dev, opened.st_ino) != (current.st_dev, current.st_ino):
+            return False
+        size = opened.st_size
+        if size == 0:
+            return True
+        os.lseek(fd, size - 1, os.SEEK_SET)
+        if os.read(fd, 1) == b"\n":
+            return True
+        cursor = size
+        while cursor:
+            start = max(0, cursor - 4096)
+            os.lseek(fd, start, os.SEEK_SET)
+            block = os.read(fd, cursor - start)
+            newline = block.rfind(b"\n")
+            if newline >= 0:
+                valid_end = start + newline + 1
+                os.ftruncate(fd, valid_end)
+                return True
+            cursor = start
+        os.ftruncate(fd, 0)
+        return True
+    finally:
+        _close_quietly(fd)
+
+
+def _record_jev_line(directory: Path, line: str) -> bool:  # noqa: C901 - lock, path checks, rotation and append are one transaction
     """Serialize Jev rotation and append across participating processes."""
     ensure_private_dir(directory)
     path = directory / LOG_FILE
@@ -167,28 +211,37 @@ def _record_jev_line(directory: Path, line: str) -> bool:
             info = None
         if info is not None and (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1):
             return False
+        if info is not None:
+            if not _repair_incomplete_tail(str(path), {}):
+                return False
+            repaired = os.lstat(path)
+            if (repaired.st_dev, repaired.st_ino) != (info.st_dev, info.st_ino):
+                return False
+            info = repaired
         if info is not None and info.st_size > MAX_LOG_BYTES:
             os.replace(path, previous)
             info = None
 
-        flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_CLOEXEC", 0)
+        flags = os.O_RDWR | os.O_APPEND | os.O_CREAT | getattr(os, "O_CLOEXEC", 0)
         if info is None:
             flags |= os.O_EXCL
         if os.name == "posix":
             flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
         fd = os.open(str(path), flags, 0o600)
         try:
-            handle = os.fdopen(fd, "a", encoding="utf-8")
-        except BaseException:
-            _close_quietly(fd)
-            raise
-        with handle:
-            opened = os.fstat(handle.fileno())
+            opened = os.fstat(fd)
             if not stat.S_ISREG(opened.st_mode) or opened.st_nlink != 1:
                 return False
             if info is not None and (opened.st_dev, opened.st_ino) != (info.st_dev, info.st_ino):
                 return False
-            handle.write(line)
+            view = memoryview(line.encode("utf-8"))
+            while view:
+                written = os.write(fd, view)
+                if written <= 0:
+                    raise OSError("activity write made no progress")
+                view = view[written:]
+        finally:
+            _close_quietly(fd)
         return True
     finally:
         _close_quietly(lock_fd)
@@ -211,24 +264,37 @@ def _mark_nisi_damaged(path: str, kwargs: dict[str, int]) -> bool:
     return True
 
 
-def _append_nisi_line(path: str, previous: str, kwargs: dict[str, int], line: bytes) -> bool:
+def _append_nisi_line(path: str, previous: str, kwargs: dict[str, int], line: bytes) -> bool:  # noqa: C901
     # The caller holds the exclusive lock, so this size check and rotation see the latest successful append.
     try:
         info = os.lstat(path, **kwargs)
     except FileNotFoundError:
         info = None
     if info is not None:
+        if not _repair_incomplete_tail(path, kwargs):
+            return False
+        repaired = os.stat(path, follow_symlinks=False, **kwargs)
+        if (repaired.st_dev, repaired.st_ino) != (info.st_dev, info.st_ino):
+            return False
+        info = repaired
+    if info is not None:
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
             return False
         if info.st_size > MAX_LOG_BYTES:
             replace_kwargs = {"src_dir_fd": kwargs["dir_fd"], "dst_dir_fd": kwargs["dir_fd"]} if kwargs else {}
             os.replace(path, previous, **replace_kwargs)
+            info = None
+    expected_info = info
     flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    if expected_info is None:
+        flags |= os.O_EXCL
     fd = os.open(path, flags, 0o600, **kwargs)
     rollback_failed = False
     try:
         info = os.fstat(fd)
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            return False
+        if expected_info is not None and (info.st_dev, info.st_ino) != (expected_info.st_dev, expected_info.st_ino):
             return False
         try:
             if os.write(fd, line) == len(line):

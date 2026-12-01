@@ -90,13 +90,14 @@ class RecordHardeningTests(IsolatedTestCase):
 
         def tracked_open(path, *args, **kwargs):
             fd = real_open(path, *args, **kwargs)
-            outstanding[fd] = Path(path).name
+            flags = args[0] if args else kwargs.get("flags", 0)
+            outstanding[fd] = (Path(path).name, flags)
             return fd
 
         def close_then_error(fd):
-            name = outstanding.pop(fd)
+            name, flags = outstanding.pop(fd)
             real_close(fd)
-            if name == activity.NISI_LOG_FILE:
+            if name == activity.NISI_LOG_FILE and flags & os.O_APPEND:
                 failed_closes.append(fd)
                 raise OSError(errno.EIO, "log close failed")
 
@@ -457,6 +458,52 @@ class RecordHardeningTests(IsolatedTestCase):
         self.assertEqual(len(self.entries()), 1)
 
     @FLOCK
+    def test_writer_killed_during_append_leaves_a_recoverable_jsonl_tail(self):
+        script = r"""
+import os, signal, sys
+from agiw_mcp import activity
+real_open, real_write = os.open, os.write
+log_name = "nisi-activity.jsonl"
+fds = set()
+fields = {
+    "outcome": "COMPLETED", "inputFingerprint": "a" * 64,
+    "candidateFingerprint": "b" * 64, "repairAttempts": 0,
+    "sandbox": "none", "ticketed": False, "nisiVersion": "0.3.2", "elapsedMs": 1,
+}
+activity.record_nisi(**fields)
+def tracked_open(path, flags, *args, **kwargs):
+    fd = real_open(path, flags, *args, **kwargs)
+    if str(path).endswith(log_name):
+        fds.add(fd)
+    return fd
+def crash_after_prefix(fd, data):
+    if fd in fds:
+        real_write(fd, data[:min(int(sys.argv[1]), len(data) - 1)])
+        os.kill(os.getpid(), signal.SIGKILL)
+    return real_write(fd, data)
+activity.os.open = tracked_open
+activity.os.write = crash_after_prefix
+activity.record_nisi(**fields)
+"""
+        env = subprocess_env(self.config_dir, PYTHONPATH=str(SRC))
+        prefix_lengths = (1, 2, 5, 6, 9, 64, 200, 300)
+        for index, prefix_length in enumerate(prefix_lengths):
+            process = subprocess.run(
+                [sys.executable, "-B", "-c", script, str(prefix_length)],
+                env=env,
+                cwd=str(SRC),
+                timeout=15,
+            )
+            self.assertLess(process.returncode, 0)
+            crashed = self.log.read_bytes()
+            self.assertEqual(crashed.count(b"\n"), 1 + 2 * index)
+            self.assertFalse(crashed.endswith(b"\n"))
+            self.assertTrue(activity.record_nisi(**GOOD))
+        entries = self.entries()
+        self.assertEqual(len(entries), 2 * len(prefix_lengths))
+        self.assertTrue(all(entry["outcome"] == "COMPLETED" for entry in entries))
+
+    @FLOCK
     def test_a_lock_held_by_another_process_is_respected_with_a_bounded_wait(self):
         with self.held_by_another_process():
             started = time.monotonic()
@@ -568,7 +615,7 @@ class RecordHardeningTests(IsolatedTestCase):
         self.assertFalse(self.log.exists())
 
     def test_lock_is_released_after_a_rotation_failure(self):
-        old = b"x" * (activity.MAX_LOG_BYTES + 1)
+        old = b"x" * activity.MAX_LOG_BYTES + b"\n"
         self.log.write_bytes(old)
         with mock.patch.object(activity.os, "replace", side_effect=OSError(errno.EIO, "rename failed")):
             self.assertFalse(activity.record_nisi(**GOOD))
@@ -680,6 +727,7 @@ class RecordHardeningTests(IsolatedTestCase):
 
     @POSIX
     def test_open_flags_keep_nofollow_and_nonblock(self):
+        self.log.write_bytes(b'{"at":"2026-01-01T00:00:00Z"}\n')
         real_open = os.open
         opened = []
 
@@ -692,7 +740,7 @@ class RecordHardeningTests(IsolatedTestCase):
 
         with mock.patch.object(activity.os, "open", side_effect=checked):
             self.assertTrue(activity.record_nisi(**GOOD))
-        self.assertEqual(len(opened), 1)
+        self.assertEqual(len(opened), 2)
 
     def test_post_open_file_type_is_checked(self):
         real_fstat = os.fstat
