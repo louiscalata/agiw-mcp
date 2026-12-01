@@ -31,19 +31,19 @@ Fail closed on vendor hashes, tickets, keys, and model URLs.
 
 ## Repository map
 
-- `src/agiw_mcp/` — the server. `__main__.py` is the CLI and, with no
+- `src/agiw_mcp/`: the server. `__main__.py` is the CLI and, with no
   arguments, the stdio entry. `rpc.py` speaks JSON-RPC. `tools.py` registers
   the six tools. `readiness.py` checks prerequisites in order. `consent.py`
   holds the disclosure. `jev.py` and `keys.py` call TypeSafe. `nisi.py`
   verifies the bundle and runs one workflow. `nisi_runner.mjs` is this
   server's host runner. `tickets.py` admits claim tickets. `config.py`,
   `net.py`, `questions.py`, `activity.py`, and `errors.py` support them.
-- `src/agiw_mcp/vendor/nisi/` — pinned public Nisi v0.3.2. The host runner is outside that bundle.
-- `tests/` — `unittest` modules. They do not use the network.
+- `src/agiw_mcp/vendor/nisi/`: pinned public Nisi v0.3.2. The host runner is outside that bundle.
+- `tests/`: `unittest` modules. They do not use the network.
 - `scripts/scrub_check.py`, `scripts/stdio_handshake.py`,
   `scripts/installed_smoke.py`, `scripts/suite_compat.py`.
 - `scripts/vendor-sync.py` and `scripts/NISI_SYNC.md` — Nisi release sync and bump instructions.
-- `.github/workflows/ci.yml` — CI. `pyproject.toml` — metadata and Ruff.
+- `.github/workflows/ci.yml`: CI. `pyproject.toml`: metadata and Ruff.
 
 ## Commands
 

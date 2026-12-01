@@ -8,7 +8,7 @@ AGIW MCP is a local [Model Context Protocol](https://modelcontextprotocol.io) se
 
 **Status:** the latest published tag is `v0.2.0`, and current main reports version `0.2.0`. The server needs Python 3.10 or newer. The optional syntax-check interpreter is configured separately. Node.js 22 or newer when a Nisi run needs it. CI runs on macOS, Linux, and Windows. Apache-2.0. Not published to PyPI.
 
-Changes since the previous tag are summarized in [CHANGELOG.md](CHANGELOG.md). The [v0.2.0 release notes](docs/release-notes/v0.2.0.md) cover this release.
+Changes since `v0.2.0` are summarized in [CHANGELOG.md](CHANGELOG.md). See the [v0.2.0 release notes](docs/release-notes/v0.2.0.md) for details.
 
 ## Quick start
 
