@@ -18,3 +18,4 @@ htmlcov/
 .vscode/
 .idea/
 *.swp
+/src/agiw_mcp/vendor/nisi.sync/

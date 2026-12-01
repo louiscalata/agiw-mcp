@@ -1,3 +1,4 @@
-# Keep the bytes the Nisi manifest hashes, and the other text files, as LF.
-# A Windows checkout that rewrites them to CRLF fails that check.
+# Keep text files as LF by default.
 * text=auto eol=lf
+# Preserve release bytes so Windows CRLF conversion cannot break the manifest hash check.
+src/agiw_mcp/vendor/nisi/** -text !eol

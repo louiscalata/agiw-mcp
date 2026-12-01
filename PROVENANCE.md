@@ -9,18 +9,21 @@ byte-identical in AGIW Suite's `v1.0.0` tag (commit
 listed file is licensed under Apache-2.0 (SPDX: `Apache-2.0`) by the same
 copyright holder, Louis Calata.
 
-The vendored Nisi files are themselves the public Nisi v0.3.2 release
+| File in this repository | Copy path in agiw-suite | SPDX | SHA-256 |
+|---|---|---|---|
+| `LICENSE` | `LICENSE` | Apache-2.0 | `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4` |
+
+The vendored Nisi files come from the public Nisi v0.3.2 release
 (https://github.com/louiscalata/nisi/releases/tag/v0.3.2, source commit
 `40f23fee7fa545544a1e5fcbcc95687c8bb97069`), as pinned by
 `src/agiw_mcp/vendor/nisi/manifest.json`. agiw-mcp checks the SHA-256 of that
 manifest (`53940edc65d014c163bf5e34c8243835cd3c068f860e25b5e814a20fe6aafb87`)
-and of every listed file before each run. Those Nisi files are kept in sync
-with AGIW Suite's `vendor/nisi` tree. They are not the Nisi tree from AGIW
-Suite's `v1.0.0` tag.
+and of every listed file before each run. MCP syncs directly from the pinned
+GitHub release. Suite pins the same release independently, and CI checks that
+the manifest pins agree.
 
-| File in this repository | Source path in agiw-suite | SPDX | SHA-256 |
+| File in this repository | Original copy path in agiw-suite | SPDX | SHA-256 |
 |---|---|---|---|
-| `LICENSE` | `LICENSE` | Apache-2.0 | `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4` |
 | `src/agiw_mcp/vendor/nisi/manifest.json` | `vendor/nisi/manifest.json` | Apache-2.0 | `53940edc65d014c163bf5e34c8243835cd3c068f860e25b5e814a20fe6aafb87` |
 | `src/agiw_mcp/vendor/nisi/package/LICENSE` | `vendor/nisi/package/LICENSE` | Apache-2.0 | `c95bae1d1ce0235ecccd3560b772ec1efb97f348a79f0fbe0a634f0c2ccefe2c` |
 | `src/agiw_mcp/vendor/nisi/package/README.md` | `vendor/nisi/package/README.md` | Apache-2.0 | `cb7d43b0125588d770b947d2c29f269c314816d4abacd548fa9f14d832cf9e47` |
@@ -44,6 +47,17 @@ Suite's `v1.0.0` tag.
 | `src/agiw_mcp/vendor/nisi/package/serialization/canonical-json-v1.mjs` | `vendor/nisi/package/serialization/canonical-json-v1.mjs` | Apache-2.0 | `1e5eb6222da2c7baae3cd45a5077ccc1e8ae25b5bc184646d9e55170dec53625` |
 | `src/agiw_mcp/vendor/nisi/package/workflow/contracts.mjs` | `vendor/nisi/package/workflow/contracts.mjs` | Apache-2.0 | `e5a8eb5f33975756b15a17fa9875959a7999db2f683dbfa90d001605948bc928` |
 | `src/agiw_mcp/vendor/nisi/package/workflow/engine.mjs` | `vendor/nisi/package/workflow/engine.mjs` | Apache-2.0 | `ce4879c99e379d70ef6bde41d1bfd65b83cede30470e9382fe4238bb107e803f` |
+
+The sync script and its guide come from Nisi PR #133, merged as
+[`ed3c10a`](https://github.com/louiscalata/nisi/commit/ed3c10a978f1010f92ae03bdd16bd0bde15c922a).
+The exact source is [`scripts/vendor-sync.py`](https://github.com/louiscalata/nisi/blob/ed3c10a978f1010f92ae03bdd16bd0bde15c922a/scripts/vendor-sync.py).
+Its Git blob (`3ab6f9671dd2760994e3d2ed9dd5df475fb3e1cc`) and SHA-256 below
+were verified against that commit. The updated `docs/consuming.md` has Git
+blob `8227d0a90e1fee3c404e38b0e3868861eec061fd`.
+
+| File in this repository | Source path in louiscalata/nisi | SPDX | Git blob | SHA-256 |
+|---|---|---|---|---|
+| `scripts/vendor-sync.py` | `scripts/vendor-sync.py` | Apache-2.0 | `3ab6f9671dd2760994e3d2ed9dd5df475fb3e1cc` | `012f80e37f15416c0a9150b1ef2daf8636234947dc61089f767998586ea361b7` |
 
 ## Referenced, not copied
 
