@@ -893,7 +893,11 @@ def _summarize(
             or not isinstance(item.get("content"), str)
         ):
             raise ToolError("NISI_RUNNER_FAILED", "The Nisi report contained an out-of-scope file.")
-        total += len(item["content"].encode("utf-8", "replace"))
+        try:
+            content_bytes = item["content"].encode("utf-8")
+        except UnicodeError:
+            raise ToolError("NISI_RUNNER_FAILED", "The Nisi report contained invalid Unicode.") from None
+        total += len(content_bytes)
         status = (
             "new"
             if item["path"] not in original
