@@ -209,8 +209,10 @@ class SummarizeTests(IsolatedTestCase):
         self.assertEqual(result["proposedFiles"][0]["content"], "é" * 5)
 
     def test_proposed_file_rejects_unpaired_surrogate_from_runner(self):
-        raw = b'{"kind":"agiw-mcp.nisi-run.v1","report":{"outcome":"COMPLETED",' \
+        raw = (
+            b'{"kind":"agiw-mcp.nisi-run.v1","report":{"outcome":"COMPLETED",'
             b'"candidate":{"files":[{"path":"a.py","content":"bad\\ud800text"}]}}}'
+        )
         request = nisi.validate_request(
             {"task": "Change files", "files": [{"path": "a.py", "content": "original"}], "new_files": ["b.py"]}
         )
