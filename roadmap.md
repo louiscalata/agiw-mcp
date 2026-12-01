@@ -30,12 +30,12 @@ CI runs unit tests on Linux, macOS and Windows. Separate jobs check built distri
 
 CI does not verify live TypeSafe requests or launch the supported MCP clients.
 
-### Local cleanup pass — 2026-11-21
+### Local cleanup pass (2026-11-21)
 
 - Live main baseline: `3360028db6a2b84154d33b830864750896c54a0d`. In this candidate, `_record_jev_line` no longer follows a static symlink or appends through a hard link, and it does not open a regular file that appeared after the missing-path check. POSIX final-component opens use no-follow and nonblocking flags; opened type, link count, and existing-file identity are checked before the append.
 - Validation on the candidate: 1,582 unittest cases passed; `ruff check src tests scripts`, `ruff format --check src tests scripts` (59 files), `python3 -m compileall -q src`, `python3 scripts/scrub_check.py`, and `git diff --check` passed.
 - Daybreak Blue reviewed the exact focused diff read-only and found no actionable issue. Claude Fable 5.1 supplied a bounded design brainstorm before editing. A Claude security review is recommended. Exact-source Claude review is `NOT_RUN`: the local sensitive-input guard rejected the prepared excerpt before model invocation and was not bypassed; this recommendation does not block the patch.
-- Same-user pathname substitution races are not fully eliminated by this high-level writer. The Jev log path checks and POSIX final-component flags narrow and detect observable replacement; native Windows race behavior is not verified. This boundary is now stated in SECURITY.md.
+- Same-user pathname substitution races are not fully eliminated by this high-level writer. The Jev log path checks and POSIX final-component flags narrow and detect observable replacement; native Windows race behavior is not verified. SECURITY.md describes this boundary.
 - This remains an unreleased source correction with package version `0.2.0` unchanged. Required hosted CI must pass on the PR head before merge; no release or deployment is claimed.
 
 ## Deferred work
