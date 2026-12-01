@@ -488,7 +488,7 @@ class FileDisciplineTests(FakeNodeCase):
         victim.write_text("keep me\n", encoding="utf-8")
         previous = self.config_dir / (activity.NISI_LOG_FILE + ".1")
         os.symlink(victim, previous)
-        self.log.write_bytes(b"x" * (activity.MAX_LOG_BYTES + 1))
+        self.log.write_bytes(b"x" * activity.MAX_LOG_BYTES + b"\n")
         self.assertTrue(activity.record_nisi(**GOOD))
         self.assertEqual(victim.read_text(encoding="utf-8"), "keep me\n")
         self.assertFalse(previous.is_symlink())
@@ -516,7 +516,7 @@ class RotationTests(IsolatedTestCase):
         self.previous = self.config_dir / (activity.NISI_LOG_FILE + ".1")
 
     def fill(self, marker: bytes, size: int) -> bytes:
-        data = marker + b"x" * (size - len(marker))
+        data = marker + b"x" * (size - len(marker) - 1) + b"\n"
         self.log.write_bytes(data)
         return data
 
