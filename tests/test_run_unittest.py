@@ -8,6 +8,19 @@ import unittest
 
 
 class RunUnittestTests(unittest.TestCase):
+    def test_unsupported_python_fails_before_discovery(self):
+        runner = Path(__file__).resolve().parents[1] / "scripts" / "run_unittest.py"
+        probe = "import runpy, sys; sys.version_info = (3, 9, 18); runpy.run_path(sys.argv[1], run_name='__main__')"
+        result = subprocess.run(
+            [sys.executable, "-B", "-c", probe, str(runner)],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(result.stderr, "agiw-mcp tests require Python 3.10 or newer; found Python 3.9.18\n")
+
     def test_exit_status_for_uncaught_failures(self):
         runner = Path(__file__).resolve().parents[1] / "scripts" / "run_unittest.py"
         cases = (

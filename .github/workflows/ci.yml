@@ -30,6 +30,13 @@ jobs:
         run: ruff check --output-format github src tests scripts
       - name: Ruff format
         run: ruff format --check --diff src tests scripts
+      - name: Check vendored Nisi
+        env:
+          PYTHONPATH: src
+          PYTHONWARNINGS: error
+        run: |
+          python -B scripts/vendor-sync.py check --dest src/agiw_mcp/vendor/nisi
+          python -B -c 'from agiw_mcp.nisi import verify_vendor; verify_vendor()'
 
   test:
     name: Python ${{ matrix.python }} / Node ${{ matrix.node }} / ${{ matrix.os }}
@@ -137,6 +144,9 @@ jobs:
               "scripts/run_unittest.py",
               "scripts/stdio_handshake.py",
               "scripts/suite_compat.py",
+              "scripts/vendor-sync.py",
+              "scripts/NISI_SYNC.md",
+              "PROVENANCE.md",
           ]
           missing = [item for item in required if f"{root}/{item}" not in names]
           if missing:

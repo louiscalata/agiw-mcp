@@ -133,7 +133,7 @@ def check_nisi() -> dict:
             "nisi",
             False,
             f"Vendored Nisi failed verification ({exc.code})",
-            "Reinstall agiw-mcp so the vendored Nisi v0.3.2 files match their manifest.",
+            f"Reinstall agiw-mcp so the vendored Nisi v{nisi.NISI_VERSION} files match their manifest.",
         )
     return _check("nisi", True, f"Nisi {info['version']}: {info['files']} files match the pinned manifest")
 
