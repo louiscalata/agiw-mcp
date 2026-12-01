@@ -48,12 +48,12 @@ the manifest pins agree.
 | `src/agiw_mcp/vendor/nisi/package/workflow/contracts.mjs` | `vendor/nisi/package/workflow/contracts.mjs` | Apache-2.0 | `e5a8eb5f33975756b15a17fa9875959a7999db2f683dbfa90d001605948bc928` |
 | `src/agiw_mcp/vendor/nisi/package/workflow/engine.mjs` | `vendor/nisi/package/workflow/engine.mjs` | Apache-2.0 | `ce4879c99e379d70ef6bde41d1bfd65b83cede30470e9382fe4238bb107e803f` |
 
-The sync script and its guide come from Nisi PR #133. The [previous committed
-script](https://github.com/louiscalata/nisi/blob/99b428525a1dbe141dbcc447621a3cdff64a7700/scripts/vendor-sync.py)
-matches the consumer copies before the latest review fixes. The hashes below
-identify the updated script. The updated `docs/consuming.md` has Git blob
-`8227d0a90e1fee3c404e38b0e3868861eec061fd`. Once the updated Nisi commit is
-published, verify these hashes against that revision and link to it here.
+The sync script and its guide come from Nisi PR #133, merged as
+[`ed3c10a`](https://github.com/louiscalata/nisi/commit/ed3c10a978f1010f92ae03bdd16bd0bde15c922a).
+The exact source is [`scripts/vendor-sync.py`](https://github.com/louiscalata/nisi/blob/ed3c10a978f1010f92ae03bdd16bd0bde15c922a/scripts/vendor-sync.py).
+Its Git blob (`3ab6f9671dd2760994e3d2ed9dd5df475fb3e1cc`) and SHA-256 below
+were verified against that commit. The updated `docs/consuming.md` has Git
+blob `8227d0a90e1fee3c404e38b0e3868861eec061fd`.
 
 | File in this repository | Source path in louiscalata/nisi | SPDX | Git blob | SHA-256 |
 |---|---|---|---|---|
