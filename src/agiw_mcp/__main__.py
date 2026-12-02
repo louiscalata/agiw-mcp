@@ -4,7 +4,8 @@
 
 Human commands (never used by MCP clients):
   agiw-mcp --version
-  agiw-mcp readiness | status
+  agiw-mcp --help
+  agiw-mcp readiness [--all] | status
   agiw-mcp consent show | grant | revoke
 """
 
@@ -17,7 +18,41 @@ import threading
 
 from . import __version__
 
-USAGE = "usage: agiw-mcp [--version | readiness | status | consent show|grant|revoke]"
+USAGE = "usage: agiw-mcp [--version | --help | readiness [--all] | status | consent show|grant|revoke]"
+
+
+def help_text() -> str:
+    from .config import ConfigError, config_file_path
+
+    try:
+        where = str(config_file_path())
+    except ConfigError:  # an invalid AGIW_MCP_CONFIG_DIR must not break --help
+        where = "(AGIW_MCP_CONFIG_DIR is invalid; it must be an absolute path)"
+    return f"""{USAGE}
+
+With no arguments, agiw-mcp serves MCP on stdin and stdout.
+
+Commands:
+  --version          Print the version.
+  --help, -h, help   Print this text.
+  readiness          Check the local prerequisites and stop at the first failure.
+                     Exit 0 when READY, 1 otherwise.
+  readiness --all    Same, but report every check so you can fix them in one pass.
+  status             Print the full status JSON (the agiw_status tool's report).
+  consent show       Show what would be sent to TypeSafe and whether consent is recorded.
+  consent grant      Record consent (interactive terminal only).
+  consent revoke     Remove the recorded consent.
+
+Configuration file: {where}
+
+Environment overrides:
+  AGIW_MCP_CONFIG_DIR           Absolute path of the configuration directory.
+  AGIW_MCP_BASE_URL             Local model server URL (loopback only).
+  AGIW_MCP_AUTHOR_MODEL         Author model id.
+  AGIW_MCP_REVIEWER_MODEL       Reviewer model id.
+  AGIW_MCP_REVIEWER_BASE_URL    Separate loopback server for the reviewer.
+  AGIW_MCP_REASONING_EFFORT     none, low, medium or high.
+"""
 
 
 def _print(value) -> None:
@@ -94,10 +129,13 @@ def main(argv: list[str] | None = None) -> int:
     if args == ["--version"]:
         print(f"agiw-mcp {__version__}")
         return 0
-    if args == ["readiness"]:
+    if args in (["--help"], ["-h"], ["help"]):
+        print(help_text(), end="")
+        return 0
+    if args in (["readiness"], ["readiness", "--all"]):
         from .readiness import evaluate
 
-        result = evaluate(stop_at_first=True)
+        result = evaluate(stop_at_first=args == ["readiness"])
         _print(result)
         return 0 if result["status"] == "READY" else 1
     if args == ["status"]:
