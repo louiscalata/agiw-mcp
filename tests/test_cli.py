@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -115,6 +116,18 @@ class CliTests(IsolatedTestCase):
         self.assertFalse(json.loads(revoked.stdout)["granted"])
         self.assertFalse(consent.consent_recorded())
         self.assertIn(b"Consent recorded: no", self.invoke("consent", "show").stdout)
+
+    def test_consent_show_and_revoke_report_tool_errors_without_tracebacks(self):
+        with (
+            mock.patch.dict(os.environ, {"AGIW_MCP_CONFIG_DIR": "relative"}),
+            mock.patch("sys.stderr", new_callable=io.StringIO) as errors,
+        ):
+            for action in ("show", "revoke"):
+                errors.seek(0)
+                errors.truncate(0)
+                self.assertEqual(cli.main(["consent", action]), 1)
+                self.assertIn("absolute", errors.getvalue())
+                self.assertNotIn("Traceback", errors.getvalue())
 
     def test_non_tty_grant_is_refused(self):
         done = self.invoke("consent", "grant")

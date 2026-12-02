@@ -69,12 +69,20 @@ def _consent_cli(action: str) -> int:
     from .errors import ToolError
 
     if action == "show":
-        info = consent.show()
+        try:
+            info = consent.show()
+        except ToolError as exc:
+            print(exc.message, file=sys.stderr)
+            return 1
         print(info["disclosure"])
         print(f"Consent recorded: {'yes' if info['granted'] else 'no'}")
         return 0
     if action == "revoke":
-        _print(consent.revoke())
+        try:
+            _print(consent.revoke())
+        except ToolError as exc:
+            print(exc.message, file=sys.stderr)
+            return 1
         return 0
     if action == "grant":
         print(consent.disclosure_text())
