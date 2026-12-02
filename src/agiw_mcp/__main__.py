@@ -43,7 +43,7 @@ def git_revision() -> str | None:
         except ValueError:
             return None
         tracked = subprocess.run(
-            ["git", "ls-files", "--full-name"],
+            ["git", "-C", root, "ls-files", "--full-name"],
             cwd=package_dir,
             capture_output=True,
             check=True,
