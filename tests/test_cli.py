@@ -26,8 +26,20 @@ class CliTests(IsolatedTestCase):
     def test_version(self):
         done = self.invoke("--version")
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(done.stdout.decode().strip(), f"agiw-mcp {__version__}")
+        self.assertRegex(done.stdout.decode().strip(), rf"^agiw-mcp {re.escape(__version__)}(?: \([0-9a-f]{{7}}\))?$")
         self.assertEqual(done.stderr, b"")
+
+    def test_version_includes_revision_when_git_metadata_is_available(self):
+        with mock.patch.object(cli, "git_revision", return_value="a1b2c3d"):
+            with mock.patch("sys.stdout", new_callable=io.StringIO) as output:
+                self.assertEqual(cli.main(["--version"]), 0)
+            self.assertEqual(output.getvalue().strip(), f"agiw-mcp {__version__} (a1b2c3d)")
+
+    def test_version_omits_revision_when_git_metadata_is_unavailable(self):
+        with mock.patch.object(cli, "git_revision", return_value=None):
+            with mock.patch("sys.stdout", new_callable=io.StringIO) as output:
+                self.assertEqual(cli.main(["--version"]), 0)
+            self.assertEqual(output.getvalue().strip(), f"agiw-mcp {__version__}")
 
     def test_version_matches_pyproject_and_the_cli(self):
         text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
@@ -37,7 +49,7 @@ class CliTests(IsolatedTestCase):
         self.assertEqual(declared, __version__)
         done = self.invoke("--version")
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(done.stdout.decode().strip(), f"agiw-mcp {declared}")
+        self.assertRegex(done.stdout.decode().strip(), rf"^agiw-mcp {re.escape(declared)}(?: \([0-9a-f]{{7}}\))?$")
 
     def test_readiness_exit_codes(self):
         for status, expected in (("READY", 0), ("NOT_READY", 1)):

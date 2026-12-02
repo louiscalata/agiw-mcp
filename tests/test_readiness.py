@@ -264,9 +264,16 @@ class ReadinessTests(IsolatedTestCase):
         self.assertNotIn(key, rendered)
         self.assertTrue(result["prerequisites"]["consent"])
         self.assertEqual(result["nisi"]["version"], "0.3.2")
+        self.assertRegex(result["server"]["revision"], r"^[0-9a-f]{7,}$")
         home = os.path.expanduser("~")
         if str(self.tmp).startswith(home):
             self.assertNotIn(home + os.sep, result["configDir"])
+
+    def test_status_revision_is_null_when_git_metadata_is_unavailable(self):
+        with mock.patch.object(tools, "_git_revision", return_value=None):
+            result, error = tools.call_tool("agiw_status", {})
+        self.assertFalse(error, result)
+        self.assertIsNone(result["server"]["revision"])
 
 
 class StatusAndModelTests(IsolatedTestCase):

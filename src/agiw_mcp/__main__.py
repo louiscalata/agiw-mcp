@@ -12,7 +12,9 @@ Human commands (never used by MCP clients):
 from __future__ import annotations
 
 import json
+from pathlib import Path
 import signal
+import subprocess
 import sys
 import threading
 
@@ -22,6 +24,24 @@ USAGE = (
     "usage: agiw-mcp [--version | --help | readiness [--all] | status | consent show|grant|revoke"
     " | config show|path|set KEY VALUE]"
 )
+
+
+def git_revision() -> str | None:
+    """Return this source checkout's short revision, or None outside a Git checkout."""
+    package_dir = Path(__file__).resolve().parent
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=package_dir,
+            capture_output=True,
+            check=True,
+            text=True,
+            timeout=2,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    revision = result.stdout.strip()
+    return revision if revision and all(char in "0123456789abcdef" for char in revision) else None
 
 
 def help_text() -> str:
@@ -132,7 +152,9 @@ def main(argv: list[str] | None = None) -> int:
             for name, handler in previous.items():
                 signal.signal(name, handler)
     if args == ["--version"]:
-        print(f"agiw-mcp {__version__}")
+        revision = git_revision()
+        suffix = f" ({revision})" if revision else ""
+        print(f"agiw-mcp {__version__}{suffix}")
         return 0
     if args in (["--help"], ["-h"], ["help"]):
         print(help_text(), end="")
