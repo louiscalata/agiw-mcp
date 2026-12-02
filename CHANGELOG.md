@@ -6,6 +6,10 @@ until a new release is assigned. Entries under Unreleased are not a new release.
 
 ## [Unreleased]
 
+### Added
+
+- Add `agiw-mcp config show`, `path` and `set` for viewing effective configuration, finding `config.json`, and safely editing the four supported model and loopback URL settings. Security-sensitive keys remain manual-only.
+
 ## [0.2.0] - 2026-11-19
 
 ### Added
