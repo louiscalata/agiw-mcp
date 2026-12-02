@@ -65,6 +65,8 @@ class _Handler(BaseHTTPRequestHandler):
                 ],
             }
         ).encode()
+        if self.server.status in (204, 205, 304):
+            payload = b""
         if self.server.response_bytes is not None:
             payload += b" " * (self.server.response_bytes - len(payload))
         self.close_connection = True
@@ -317,3 +319,11 @@ class LoopbackTransportLimitTests(IsolatedTestCase):
                 self.assertTrue(server.disconnected.wait(1), "runner did not close the over-cap response")
                 self.assertLessEqual(server.bytes_sent, MAX_RESPONSE_BYTES + 1)
                 self.assertEqual(server.calls, [("draft", "author")])
+
+    def test_null_body_and_out_of_range_statuses_are_reported_cleanly(self):
+        for status in (204, 205, 304, 700):
+            with self.subTest(status=status):
+                server = self.serve(status=status)
+                result, code = self.run_runner(self.endpoint(server))
+                self.assertEqual(code, 0, result)
+                self.assertEqual(result["receipts"]["author"][0]["code"], "LOCAL_CHAT_RESPONSE_UNAVAILABLE", result)
