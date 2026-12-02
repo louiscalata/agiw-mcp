@@ -285,6 +285,16 @@ class ReadinessTests(IsolatedTestCase):
             self.assertIsNone(tools._git_revision())
         self.assertEqual(run.call_count, 2)
 
+    def test_git_revision_accepts_package_at_repository_root(self):
+        with mock.patch.object(tools, "__file__", str(tools.Path("/tmp/repo/__main__.py"))):
+            with mock.patch.object(tools.subprocess, "run") as run:
+                run.side_effect = [
+                    subprocess.CompletedProcess([], 0, "/tmp/repo\n", ""),
+                    subprocess.CompletedProcess([], 0, "__init__.py\n", ""),
+                    subprocess.CompletedProcess([], 0, "a1b2c3d\n", ""),
+                ]
+                self.assertEqual(tools._git_revision(), "a1b2c3d")
+
 
 class StatusAndModelTests(IsolatedTestCase):
     def setUp(self):

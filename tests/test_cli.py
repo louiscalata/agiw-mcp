@@ -50,6 +50,16 @@ class CliTests(IsolatedTestCase):
             self.assertIsNone(cli.git_revision())
         self.assertEqual(run.call_count, 2)
 
+    def test_git_revision_accepts_package_at_repository_root(self):
+        with mock.patch.object(cli, "__file__", str(ROOT / "__main__.py")):
+            with mock.patch.object(cli.subprocess, "run") as run:
+                run.side_effect = [
+                    subprocess.CompletedProcess([], 0, str(ROOT) + "\n", ""),
+                    subprocess.CompletedProcess([], 0, "__init__.py\n", ""),
+                    subprocess.CompletedProcess([], 0, "a1b2c3d\n", ""),
+                ]
+                self.assertEqual(cli.git_revision(), "a1b2c3d")
+
     def test_version_matches_pyproject_and_the_cli(self):
         text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         match = re.search(r'(?m)^version\s*=\s*"([^"]+)"\s*$', text)

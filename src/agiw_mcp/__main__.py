@@ -50,7 +50,7 @@ def git_revision() -> str | None:
             text=True,
             timeout=2,
         )
-        package_prefix = relative_package.as_posix().rstrip("/") + "/"
+        package_prefix = "" if relative_package == Path(".") else relative_package.as_posix().rstrip("/") + "/"
         if not any(line.startswith(package_prefix) for line in tracked.stdout.splitlines()):
             return None
         result = subprocess.run(
