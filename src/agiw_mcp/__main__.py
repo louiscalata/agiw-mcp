@@ -18,7 +18,10 @@ import threading
 
 from . import __version__
 
-USAGE = "usage: agiw-mcp [--version | --help | readiness [--all] | status | consent show|grant|revoke | config show|path|set KEY VALUE]"
+USAGE = (
+    "usage: agiw-mcp [--version | --help | readiness [--all] | status | consent show|grant|revoke"
+    " | config show|path|set KEY VALUE]"
+)
 
 
 def help_text() -> str:
@@ -145,7 +148,11 @@ def main(argv: list[str] | None = None) -> int:
 
         _print(status_tool({}))
         return 0
-    if args and args[0] == "config":
+    return _subcommand(args)
+
+
+def _subcommand(args: list[str]) -> int:
+    if args[0] == "config":
         from .config_cli import run
 
         return run(args[1:])

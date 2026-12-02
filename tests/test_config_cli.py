@@ -8,6 +8,8 @@ import unittest
 
 from support import ROOT, IsolatedTestCase, subprocess_env
 
+from agiw_mcp.config import display_path
+
 
 class ConfigCliTests(IsolatedTestCase):
     def invoke(self, *args, extra_env=None):
@@ -36,7 +38,7 @@ class ConfigCliTests(IsolatedTestCase):
     def test_path(self):
         done = self.invoke("path")
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(done.stdout.decode().strip(), str(self.config_file))
+        self.assertEqual(done.stdout.decode().strip(), display_path(self.config_file))
         self.assertEqual(done.stderr, b"")
 
     def test_path_reports_invalid_config_directory(self):
@@ -88,7 +90,7 @@ class ConfigCliTests(IsolatedTestCase):
                 self.assertEqual(done.returncode, 0, done.stderr)
                 self.assertEqual(self.read_file()[key], value)
                 output = done.stdout.decode()
-                self.assertIn(str(self.config_file), output)
+                self.assertIn(display_path(self.config_file), output)
                 self.assertIn(key, output)
                 self.assertNotIn(value, output)
 
