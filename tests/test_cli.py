@@ -51,6 +51,49 @@ class CliTests(IsolatedTestCase):
                 self.assertEqual(json.loads(output.getvalue()), {"status": status})
                 probe.assert_called_once_with(stop_at_first=True)
 
+    def test_help_prints_to_stdout_and_exits_zero(self):
+        for args in (("--help",), ("-h",), ("help",)):
+            with self.subTest(args=args):
+                done = self.invoke(*args)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(done.stderr, b"")
+                text = done.stdout.decode()
+                for word in (
+                    "readiness",
+                    "--all",
+                    "status",
+                    "consent",
+                    "--version",
+                    "AGIW_MCP_CONFIG_DIR",
+                    "AGIW_MCP_BASE_URL",
+                ):
+                    self.assertIn(word, text)
+                self.assertIn(str(self.config_dir), text)
+
+    def test_help_with_extra_arguments_is_refused(self):
+        done = self.invoke("--help", "extra")
+        self.assertEqual(done.returncode, 2)
+        self.assertEqual(done.stdout, b"")
+
+    def test_readiness_all_reports_every_check(self):
+        with (
+            mock.patch.object(readiness, "evaluate", return_value={"status": "NOT_READY"}) as probe,
+            mock.patch("sys.stdout", new_callable=io.StringIO),
+        ):
+            self.assertEqual(cli.main(["readiness", "--all"]), 1)
+        probe.assert_called_once_with(stop_at_first=False)
+
+    def test_readiness_all_subprocess_lists_more_than_the_first_failure(self):
+        plain = json.loads(self.invoke("readiness").stdout)
+        full = json.loads(self.invoke("readiness", "--all").stdout)
+        self.assertEqual(full["status"], plain["status"])
+        self.assertGreater(len(full["checks"]), len(plain["checks"]))
+
+    def test_readiness_unknown_flag_is_refused(self):
+        done = self.invoke("readiness", "--bogus")
+        self.assertEqual(done.returncode, 2)
+        self.assertEqual(done.stdout, b"")
+
     def test_status(self):
         with (
             mock.patch.object(tools, "status_tool", return_value={"config": None, "configError": "broken"}) as status,
