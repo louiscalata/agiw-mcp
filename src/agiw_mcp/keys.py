@@ -72,9 +72,12 @@ def _run_status(argv: list[str], timeout: float) -> int | None:
 
 
 def key_presence(config: Config) -> dict:
-    """Report where a key is present without reading its value."""
-    if os.environ.get(ENV_VAR):
-        return {"present": True, "source": "environment"}
+    """Report whether a valid key is available without exposing its value."""
+    env_value = os.environ.get(ENV_VAR)
+    if env_value:
+        if _KEY_SHAPE.fullmatch(env_value):
+            return {"present": True, "source": "environment"}
+        return {"present": False, "source": "environment-malformed"}
     platform = _platform()
     if platform == "darwin" and os.path.isfile(SECURITY_BIN):
         code = _run_status(
