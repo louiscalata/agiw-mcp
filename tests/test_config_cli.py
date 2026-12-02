@@ -39,6 +39,24 @@ class ConfigCliTests(IsolatedTestCase):
         self.assertEqual(done.stdout.decode().strip(), str(self.config_file))
         self.assertEqual(done.stderr, b"")
 
+    def test_path_reports_invalid_config_directory(self):
+        done = self.invoke("path", extra_env={"AGIW_MCP_CONFIG_DIR": "relative/dir"})
+        self.assert_invalid_config_directory(done)
+
+    def test_show_reports_invalid_config_directory(self):
+        done = self.invoke("show", extra_env={"AGIW_MCP_CONFIG_DIR": "relative/dir"})
+        self.assert_invalid_config_directory(done)
+
+    def test_set_reports_invalid_config_directory(self):
+        done = self.invoke("set", "author_model", "x", extra_env={"AGIW_MCP_CONFIG_DIR": "relative/dir"})
+        self.assert_invalid_config_directory(done)
+
+    def assert_invalid_config_directory(self, done):
+        self.assertEqual(done.returncode, 1)
+        self.assertEqual(done.stdout, b"")
+        self.assertIn(b"AGIW_MCP_CONFIG_DIR must be an absolute path.", done.stderr)
+        self.assertNotIn(b"Traceback", done.stderr)
+
     def test_show_includes_effective_environment_config(self):
         done = self.invoke(
             "show", extra_env={"AGIW_MCP_AUTHOR_MODEL": "env-author", "AGIW_MCP_REVIEWER_MODEL": "env-reviewer"}
