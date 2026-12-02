@@ -18,7 +18,7 @@ import threading
 
 from . import __version__
 
-USAGE = "usage: agiw-mcp [--version | --help | readiness [--all] | status | consent show|grant|revoke]"
+USAGE = "usage: agiw-mcp [--version | --help | readiness [--all] | status | consent show|grant|revoke | config show|path|set KEY VALUE]"
 
 
 def help_text() -> str:
@@ -42,6 +42,8 @@ Commands:
   consent show       Show what would be sent to TypeSafe and whether consent is recorded.
   consent grant      Record consent (interactive terminal only).
   consent revoke     Remove the recorded consent.
+  config show|path|set KEY VALUE
+                     Show, locate or change the model settings.
 
 Configuration file: {where}
 
@@ -143,6 +145,10 @@ def main(argv: list[str] | None = None) -> int:
 
         _print(status_tool({}))
         return 0
+    if args and args[0] == "config":
+        from .config_cli import run
+
+        return run(args[1:])
     if len(args) == 2 and args[0] == "consent":
         return _consent_cli(args[1])
     print(USAGE, file=sys.stderr)
