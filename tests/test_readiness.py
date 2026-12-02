@@ -259,13 +259,14 @@ class ReadinessTests(IsolatedTestCase):
     def test_status_has_no_secrets_and_uses_tilde(self):
         self.make_ready()
         key = os.environ["TYPESAFE_API_KEY"]
-        result, error = tools.call_tool("agiw_status", {})
+        with mock.patch.object(tools, "_git_revision", return_value="a1b2c3d"):
+            result, error = tools.call_tool("agiw_status", {})
         self.assertFalse(error)
         rendered = str(result)
         self.assertNotIn(key, rendered)
         self.assertTrue(result["prerequisites"]["consent"])
         self.assertEqual(result["nisi"]["version"], "0.3.2")
-        self.assertRegex(result["server"]["revision"], r"^[0-9a-f]{7,}$")
+        self.assertEqual(result["server"]["revision"], "a1b2c3d")
         home = os.path.expanduser("~")
         if str(self.tmp).startswith(home):
             self.assertNotIn(home + os.sep, result["configDir"])
