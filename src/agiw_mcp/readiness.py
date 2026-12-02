@@ -147,6 +147,7 @@ def check_models(config: Config) -> dict:
             "author_model and reviewer_model are not both configured",
             f"Set two different model IDs, for example in {display_path(config_file_path())}: "
             '{"author_model": "<author model id>", "reviewer_model": "<reviewer model id>"}, '
+            "with `agiw-mcp config set author_model <id>` and `agiw-mcp config set reviewer_model <id>`, "
             "or with AGIW_MCP_AUTHOR_MODEL and AGIW_MCP_REVIEWER_MODEL.",
         )
     if author == reviewer:
