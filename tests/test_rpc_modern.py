@@ -61,6 +61,33 @@ class RpcModernTests(IsolatedTestCase):
                 reply = exchange(frame(request("tools/list", {"_meta": meta})))[0]
                 self.assertEqual(reply["error"], {"code": -32602, "message": "Invalid params"})
 
+    def test_client_capabilities_must_be_a_json_object(self):
+        for capabilities in (None, [], "", 0, False):
+            with self.subTest(capabilities=capabilities):
+                meta = dict(MODERN_META, **{"io.modelcontextprotocol/clientCapabilities": capabilities})
+                reply = exchange(frame(request("tools/list", {"_meta": meta})))[0]
+                self.assertEqual(reply["error"], {"code": -32602, "message": "Invalid params"})
+
+    def test_modern_metadata_is_validated_before_method_dispatch(self):
+        invalid = {"io.modelcontextprotocol/protocolVersion": "2026-07-28"}
+        for method in ("tools/list", "tools/call", "server/discover", "ping", "unknown"):
+            with self.subTest(method=method):
+                reply = exchange(frame(request(method, {"_meta": invalid})))[0]
+                self.assertEqual(reply["error"], {"code": -32602, "message": "Invalid params"})
+
+    def test_modern_fields_are_added_only_for_successful_results(self):
+        replies = exchange(
+            frame(modern("tools/call", {"name": "agiw_missing"}, identifier=1)),
+            frame(modern("tools/list", {"unexpected": True}, identifier=2)),
+            frame(modern("tools/call", {"name": "agiw_consent", "arguments": {"action": "show"}}, identifier=3)),
+        )
+        self.assertEqual(replies[0]["error"]["code"], -32602)
+        self.assertEqual(replies[1]["error"]["code"], -32602)
+        self.assertNotIn("result", replies[0])
+        self.assertNotIn("result", replies[1])
+        self.assertEqual(replies[2]["result"]["resultType"], "complete")
+        self.assertEqual(replies[2]["result"]["_meta"], SERVER_INFO)
+
     def test_unsupported_modern_version_lists_supported_and_requested(self):
         self.assertEqual(rpc.MODERN_PROTOCOLS, ("2026-07-28",))
         meta = dict(MODERN_META, **{"io.modelcontextprotocol/protocolVersion": "1900-01-01"})
