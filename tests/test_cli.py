@@ -41,6 +41,15 @@ class CliTests(IsolatedTestCase):
                 self.assertEqual(cli.main(["--version"]), 0)
             self.assertEqual(output.getvalue().strip(), f"agiw-mcp {__version__}")
 
+    def test_git_revision_requires_tracked_package_files(self):
+        with mock.patch.object(cli.subprocess, "run") as run:
+            run.side_effect = [
+                subprocess.CompletedProcess([], 0, str(ROOT) + "\n", ""),
+                subprocess.CompletedProcess([], 0, "other_package/__init__.py\n", ""),
+            ]
+            self.assertIsNone(cli.git_revision())
+        self.assertEqual(run.call_count, 2)
+
     def test_version_matches_pyproject_and_the_cli(self):
         text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         match = re.search(r'(?m)^version\s*=\s*"([^"]+)"\s*$', text)
