@@ -269,14 +269,27 @@ class ReadinessTests(IsolatedTestCase):
     def test_status_has_no_secrets_and_uses_tilde(self):
         self.make_ready()
         key = os.environ["TYPESAFE_API_KEY"]
-        with mock.patch.object(tools, "_git_revision", return_value="a1b2c3d"):
+        with (
+            mock.patch.object(tools, "_git_revision", return_value="a1b2c3d"),
+            mock.patch.object(tools, "_git_version", return_value="0.2.0.dev4+ga1b2c3d"),
+        ):
             result, error = tools.call_tool("agiw_status", {})
         self.assertFalse(error)
         rendered = str(result)
         self.assertNotIn(key, rendered)
         self.assertTrue(result["prerequisites"]["consent"])
         self.assertEqual(result["nisi"]["version"], "0.3.3")
+        self.assertEqual(result["server"]["version"], "0.2.0.dev4+ga1b2c3d")
         self.assertEqual(result["server"]["revision"], "a1b2c3d")
+
+    def test_status_version_falls_back_without_git(self):
+        with (
+            mock.patch.object(tools, "_git_revision", return_value=None),
+            mock.patch.object(tools, "_git_version", return_value=tools.__version__),
+        ):
+            result, error = tools.call_tool("agiw_status", {})
+        self.assertFalse(error, result)
+        self.assertEqual(result["server"]["version"], tools.__version__)
         home = os.path.expanduser("~")
         if str(self.tmp).startswith(home):
             self.assertNotIn(home + os.sep, result["configDir"])

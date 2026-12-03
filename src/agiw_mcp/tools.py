@@ -95,6 +95,49 @@ def _git_revision() -> str | None:
     return revision if revision and all(char in "0123456789abcdef" for char in revision) else None
 
 
+def _git_version() -> str:
+    """Return a checkout-specific version when Git metadata is available."""
+    revision = _git_revision()
+    if revision is None:
+        return __version__
+    package_dir = Path(__file__).resolve().parent
+    try:
+        root = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            cwd=package_dir,
+            capture_output=True,
+            check=True,
+            text=True,
+            timeout=2,
+        ).stdout.strip()
+        count = subprocess.run(
+            ["git", "rev-list", "--count", "HEAD", "--not", "--tags"],
+            cwd=root,
+            capture_output=True,
+            check=True,
+            text=True,
+            timeout=2,
+        ).stdout.strip()
+        tagged = subprocess.run(
+            ["git", "describe", "--tags", "--exact-match", "HEAD"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=2,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return __version__
+    if tagged.returncode == 0:
+        return __version__
+    try:
+        distance = int(count)
+    except ValueError:
+        return __version__
+    if distance < 1:
+        return __version__
+    return f"{__version__}.dev{distance}+g{revision}"
+
+
 TOOLS = [
     {
         "name": "agiw_readiness",
@@ -299,7 +342,7 @@ def status_tool(args: dict) -> dict:
         nisi_info = {"version": nisi.NISI_VERSION, "verified": False, "code": exc.code}
     checks = readiness.evaluate(stop_at_first=False)["checks"]
     return {
-        "server": {"name": SERVER_NAME, "version": __version__, "revision": _git_revision()},
+        "server": {"name": SERVER_NAME, "version": _git_version(), "revision": _git_revision()},
         "python": {"version": platform.python_version(), "executable": display_path(sys.executable)},
         "checkPython": check_python,
         "platform": sys.platform,
