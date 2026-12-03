@@ -30,7 +30,7 @@ GOOD = {
     "repairAttempts": 0,
     "sandbox": "node-permission",
     "ticketed": False,
-    "nisiVersion": "0.3.2",
+    "nisiVersion": "0.3.3",
     "elapsedMs": 12,
 }
 STAMP = "2026-01-02T03:04:05Z"

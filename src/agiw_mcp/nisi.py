@@ -1,6 +1,6 @@
 # Copyright 2026 Louis Calata
 # SPDX-License-Identifier: Apache-2.0
-"""Run one vendored Nisi v0.3.2 workflow on caller-supplied file contents.
+"""Run one vendored Nisi v0.3.3 workflow on caller-supplied file contents.
 
 The caller passes file contents, not paths. agiw-mcp never reads or writes the
 user's project. Each run gets a private temporary directory (mode 0700) that
