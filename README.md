@@ -363,4 +363,6 @@ What is sent, consent, the Nisi sandbox and how to report a vulnerability: [SECU
 
 Apache-2.0. [LICENSE](LICENSE), [NOTICE](NOTICE), [PROVENANCE.md](PROVENANCE.md). The vendored Nisi v0.3.2 package keeps its own LICENSE and manifest in `src/agiw_mcp/vendor/nisi/`.
 
+This project is not published to npm or PyPI. Use the [agiw-mcp GitHub repository](https://github.com/louiscalata/agiw-mcp); verify the owner before installing packages with a matching name.
+
 Issues and focused pull requests: [CONTRIBUTING.md](CONTRIBUTING.md). Maintained by Louis Calata, [fortheloveof.studio](https://fortheloveof.studio).
