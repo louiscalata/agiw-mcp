@@ -69,6 +69,17 @@ class KeyTests(IsolatedTestCase):
         self.assertEqual(keys.key_presence(load_config()), {"present": True, "source": "environment"})
         self.assertEqual(keys.read_key(load_config()), FAKE_KEY)
 
+    def test_malformed_environment_key_is_not_reported_present(self):
+        for value in ("short", FAKE_KEY + " ", FAKE_KEY + "\n"):
+            with self.subTest(value=repr(value)):
+                os.environ["TYPESAFE_API_KEY"] = value
+                with self.assertRaises(keys.KeyUnavailable):
+                    keys.read_key(load_config())
+                self.assertEqual(
+                    keys.key_presence(load_config()),
+                    {"present": False, "source": "environment-malformed"},
+                )
+
     def test_test_mode_never_touches_os_keystores(self):
         with mock.patch.object(keys.subprocess, "run", side_effect=AssertionError("ran a keystore tool")):
             self.assertFalse(keys.key_presence(load_config())["present"])

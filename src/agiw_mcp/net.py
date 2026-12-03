@@ -116,6 +116,11 @@ def _opener():
     return urllib.request.build_opener(_NoRedirect(), urllib.request.ProxyHandler({}), _HTTPHandler(), _HTTPSHandler())
 
 
+def encode_json_body(body: dict) -> bytes:
+    """Encode the JSON request bytes used by both the HTTP sender and its audit hash."""
+    return json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
 def request_json(
     url: str,
     *,
@@ -133,7 +138,7 @@ def request_json(
     data = None
     all_headers = {"Accept": "application/json"}
     if body is not None:
-        data = json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        data = encode_json_body(body)
         all_headers["Content-Type"] = "application/json"
     all_headers.update(headers or {})
     req = urllib.request.Request(url, data=data, method=method, headers=all_headers)

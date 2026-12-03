@@ -54,6 +54,14 @@ class NisiInputTests(IsolatedTestCase):
             nisi.run(args, load_config())
         self.assertEqual(ctx.exception.code, "MODELS_NOT_DISTINCT")
 
+    def test_acceptance_criterion_limit_counts_utf16_units(self):
+        args = {"task": "x", "new_files": ["a.py"], "acceptance_criteria": ["😀" * 1025]}
+        with self.assertRaises(ToolError) as ctx:
+            nisi.validate_request(args)
+        self.assertEqual(ctx.exception.code, "INPUT_INVALID")
+        accepted = {**args, "acceptance_criteria": ["😀" * 1024]}
+        self.assertEqual(len(nisi.validate_request(accepted)["criteria"][0]), 1024)
+
 
 class ProbeEnvTests(IsolatedTestCase):
     """Node 24 on Windows exits 134 (CSPRNG assertion) during the probes when SystemRoot is dropped."""
@@ -507,6 +515,24 @@ class NisiEndToEndTests(IsolatedTestCase):
         self.assertEqual(os.listdir(parent), [])
 
     @unittest.skipIf(os.name != "posix", "fake runner uses a shebang script")
+    def test_asterisk_in_temp_path_is_refused(self):
+        fake = write_fake_node(self.tmp / "bin-star", FakeRunnerTests.FLAGGED_RUNNER % "ok")
+        self.write_config(author_model="author-model", reviewer_model="reviewer-model")
+        parent = self.tmp / "a*b"
+        parent.mkdir()
+        nisi._FLAG_CACHE.clear()
+        self.addCleanup(nisi._FLAG_CACHE.clear)
+        with mock.patch.object(nisi, "find_node", return_value=(str(fake), (22, 0, 0))):
+            with self.assertRaises(ToolError) as ctx:
+                nisi.run(
+                    {"task": "Fix add", "files": [{"path": "calc.py", "content": BROKEN}]},
+                    load_config(),
+                    temp_parent=str(parent),
+                )
+        self.assertEqual(ctx.exception.code, "TEMP_DIR_UNSAFE")
+        self.assertEqual(os.listdir(parent), [])
+
+    @unittest.skipIf(os.name != "posix", "fake runner uses a shebang script")
     def test_permission_flag_detection(self):
         # Node 22.13+ prints both names on one line; Node 24 prints only --permission; early Node 22 only the
         # experimental name. Picking the experimental name on 22.13+ breaks the checker child.
@@ -635,6 +661,24 @@ class NisiEndToEndTests(IsolatedTestCase):
         self.assertIn("bad.mjs:2", messages)
         self.assertIn("SyntaxError", messages)
         self.assertNotIn("[stdin]", messages)
+
+
+class FindNodePathTests(IsolatedTestCase):
+    @unittest.skipIf(os.name != "posix", "uses a relative POSIX executable")
+    def test_find_node_resolves_relative_path_entry(self):
+        fake = write_fake_node(self.tmp / "tools" / "bin", "import sys\nsys.stdout.write('v22.13.0\\n')\n")
+        relative = os.path.relpath(fake, self.tmp)
+        previous = os.getcwd()
+        try:
+            os.chdir(self.tmp)
+            with mock.patch.object(nisi.shutil, "which", return_value="./" + relative):
+                path, version = nisi.find_node()
+        finally:
+            os.chdir(previous)
+        self.assertTrue(os.path.isabs(path))
+        self.assertEqual(version, (22, 13, 0))
+        result = subprocess.run([path, "--version"], cwd=self.tmp.parent, capture_output=True, check=False)
+        self.assertEqual(result.returncode, 0)
 
 
 if __name__ == "__main__":

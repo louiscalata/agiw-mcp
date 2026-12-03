@@ -396,7 +396,7 @@ def _read_identity_secret(root: Path, dir_fd: int | None) -> bytes | None:
     """Read the per-install key. None unless it is a private 32-byte file with no other links. Never log it."""
     target, at = _at(root, dir_fd, _LOCK_IDENTITY_SECRET_NAME)
     try:
-        fd = os.open(target, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0), **at)
+        fd = os.open(target, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0), **at)
     except OSError:
         return None
     try:

@@ -56,8 +56,16 @@ def snapshot(value):
 
 
 def serialize_observation(value):
-    """Preserve numeric and boolean types, signed zero and mapping order."""
-    return json.dumps(value, ensure_ascii=True, allow_nan=False, separators=(",", ":"))
+    """Preserve observation structure while leaving the separately-tested wire hash out of goldens."""
+
+    def normalize(item):
+        if isinstance(item, dict):
+            return {key: "<wire-hash>" if key == "requestSha256" else normalize(value) for key, value in item.items()}
+        if isinstance(item, list):
+            return [normalize(value) for value in item]
+        return item
+
+    return json.dumps(normalize(value), ensure_ascii=True, allow_nan=False, separators=(",", ":"))
 
 
 def _exception(spec, module):
