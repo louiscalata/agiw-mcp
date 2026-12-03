@@ -51,6 +51,16 @@ class ReadinessTests(IsolatedTestCase):
             ["python", "config", "node", "nisi", "models", "consent", "jev_key"],
         )
 
+    def test_list_models_ignores_non_string_ids(self):
+        with mock.patch.object(
+            readiness,
+            "request_json",
+            return_value=(200, {"data": [{"id": ["x"]}, {"id": "model-1"}, {"id": None}, {"id": {"x": 1}}]}),
+        ):
+            listed, failed = readiness._list_models("http://127.0.0.1:1234/v1/models", "model_base_url")
+        self.assertIsNone(failed)
+        self.assertEqual(listed, {"model-1"})
+
     def test_separate_reviewer_server_is_probed_for_the_reviewer(self):
         reviewer_server = FakeModelServer(models=("reviewer-model",))
         self.addCleanup(reviewer_server.close)
