@@ -468,7 +468,7 @@ fds = set()
 fields = {
     "outcome": "COMPLETED", "inputFingerprint": "a" * 64,
     "candidateFingerprint": "b" * 64, "repairAttempts": 0,
-    "sandbox": "none", "ticketed": False, "nisiVersion": "0.3.2", "elapsedMs": 1,
+    "sandbox": "none", "ticketed": False, "nisiVersion": "0.3.3", "elapsedMs": 1,
 }
 activity.record_nisi(**fields)
 def tracked_open(path, flags, *args, **kwargs):
