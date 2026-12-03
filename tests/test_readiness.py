@@ -3,6 +3,7 @@
 import os
 import shutil
 import socket
+import subprocess
 import time
 import unittest
 from unittest import mock
@@ -49,6 +50,16 @@ class ReadinessTests(IsolatedTestCase):
             [row["id"] for row in result["checks"]],
             ["python", "config", "node", "nisi", "models", "consent", "jev_key"],
         )
+
+    def test_list_models_ignores_non_string_ids(self):
+        with mock.patch.object(
+            readiness,
+            "request_json",
+            return_value=(200, {"data": [{"id": ["x"]}, {"id": "model-1"}, {"id": None}, {"id": {"x": 1}}]}),
+        ):
+            listed, failed = readiness._list_models("http://127.0.0.1:1234/v1/models", "model_base_url")
+        self.assertIsNone(failed)
+        self.assertEqual(listed, {"model-1"})
 
     def test_separate_reviewer_server_is_probed_for_the_reviewer(self):
         reviewer_server = FakeModelServer(models=("reviewer-model",))
@@ -258,15 +269,42 @@ class ReadinessTests(IsolatedTestCase):
     def test_status_has_no_secrets_and_uses_tilde(self):
         self.make_ready()
         key = os.environ["TYPESAFE_API_KEY"]
-        result, error = tools.call_tool("agiw_status", {})
+        with mock.patch.object(tools, "_git_revision", return_value="a1b2c3d"):
+            result, error = tools.call_tool("agiw_status", {})
         self.assertFalse(error)
         rendered = str(result)
         self.assertNotIn(key, rendered)
         self.assertTrue(result["prerequisites"]["consent"])
         self.assertEqual(result["nisi"]["version"], "0.3.3")
+        self.assertEqual(result["server"]["revision"], "a1b2c3d")
         home = os.path.expanduser("~")
         if str(self.tmp).startswith(home):
             self.assertNotIn(home + os.sep, result["configDir"])
+
+    def test_status_revision_is_null_when_git_metadata_is_unavailable(self):
+        with mock.patch.object(tools, "_git_revision", return_value=None):
+            result, error = tools.call_tool("agiw_status", {})
+        self.assertFalse(error, result)
+        self.assertIsNone(result["server"]["revision"])
+
+    def test_status_revision_requires_tracked_package_files(self):
+        with mock.patch.object(tools.subprocess, "run") as run:
+            run.side_effect = [
+                subprocess.CompletedProcess([], 0, str(tools.Path(tools.__file__).resolve().parents[2]) + "\n", ""),
+                subprocess.CompletedProcess([], 0, "other_package/__init__.py\n", ""),
+            ]
+            self.assertIsNone(tools._git_revision())
+        self.assertEqual(run.call_count, 2)
+
+    def test_git_revision_accepts_package_at_repository_root(self):
+        with mock.patch.object(tools, "__file__", str(tools.Path("/tmp/repo/__main__.py"))):
+            with mock.patch.object(tools.subprocess, "run") as run:
+                run.side_effect = [
+                    subprocess.CompletedProcess([], 0, "/tmp/repo\n", ""),
+                    subprocess.CompletedProcess([], 0, "__init__.py\n", ""),
+                    subprocess.CompletedProcess([], 0, "a1b2c3d\n", ""),
+                ]
+                self.assertEqual(tools._git_revision(), "a1b2c3d")
 
 
 class StatusAndModelTests(IsolatedTestCase):

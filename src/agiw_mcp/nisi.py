@@ -15,7 +15,7 @@ flags and reports sandbox "none". Both probes first run before the temporary
 directory is created, so these refusals leave no directory behind. On that
 opt-out path a "no flag" answer is not cached, so `node --help` is asked a
 second time when the flags are built, after the directory exists; a failure
-there still refuses with NODE_UNAVAILABLE and the directory is removed. A comma in
+there still refuses with NODE_UNAVAILABLE and the directory is removed. A comma or asterisk in
 the resolved temporary path refuses the run with TEMP_DIR_UNSAFE. The runner
 also uses a minimal environment.
 An optional claim ticket (required when config require_ticket is true) is
@@ -221,6 +221,7 @@ def find_node() -> tuple[str | None, tuple[int, int, int] | None]:
     path = shutil.which("node")
     if not path:
         return None, None
+    path = os.path.abspath(path)
     path = _windows_node_exe(path)
     try:
         done = subprocess.run(
@@ -419,6 +420,11 @@ def validate_request(args: dict) -> dict:  # noqa: C901 - one check per request 
     if not isinstance(criteria, list) or len(criteria) > MAX_CRITERIA:
         raise ToolError("INPUT_INVALID", f"acceptance_criteria must be a list of at most {MAX_CRITERIA} items.")
     criteria = [_text(c, "Each acceptance criterion", MAX_CRITERION_CHARS) for c in criteria]
+    if any(len(criterion.encode("utf-16-le")) // 2 > MAX_CRITERION_CHARS for criterion in criteria):
+        raise ToolError(
+            "INPUT_INVALID",
+            f"Each acceptance criterion must be at most {MAX_CRITERION_CHARS} UTF-16 code units.",
+        )
     assertions = args.get("assertions", [])
     if not isinstance(assertions, list) or len(assertions) > MAX_ASSERTIONS:
         raise ToolError("INPUT_INVALID", f"assertions must be a list of at most {MAX_ASSERTIONS} items.")
@@ -832,12 +838,12 @@ def _run_validated(request: dict, config: Config, temp_parent: str | None) -> di
         if os.name == "posix":
             os.chmod(workdir, 0o700)
         workdir = os.path.realpath(workdir)
-        if "," in workdir:
+        if "," in workdir or "*" in workdir:
             # Node reads --allow-fs-read/--allow-fs-write as comma-separated lists.
             raise ToolError(
                 "TEMP_DIR_UNSAFE",
-                "The temporary folder path contains a comma, which would widen "
-                "Node's sandbox. Set TMPDIR to a folder without a comma.",
+                "The temporary folder path contains a comma or asterisk, which would widen "
+                "Node's sandbox. Set TMPDIR to a folder without either.",
             )
         try:
             _copy_verified(VENDOR_DIR, Path(workdir))
