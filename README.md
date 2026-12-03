@@ -6,7 +6,17 @@
 
 AGIW MCP is a local [Model Context Protocol](https://modelcontextprotocol.io) server: a readiness check for this machine, optional consent-gated questions to TypeSafe's Jev model, and one Nisi run on file contents you supply.
 
-**Status:** the latest published tag is `v0.2.0`, and current main reports version `0.2.0`. The server needs Python 3.10 or newer. The optional syntax-check interpreter is configured separately. Node.js 22 or newer is required for a Nisi run. CI runs on macOS, Linux, and Windows. Apache-2.0. Not published to PyPI.
+Install with Python 3.10+ using `uv` or `pipx`, then check the installation:
+
+```bash
+uv tool install "git+https://github.com/louiscalata/agiw-mcp@v0.2.0"
+agiw-mcp --version
+agiw-mcp status
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [LICENSE](LICENSE).
+
+**Status:** v0.2.0 is the latest release and current main version. Requires Python 3.10+; Node.js 22+ is needed for a Nisi run. CI runs on macOS, Linux, and Windows. Apache-2.0; not published to PyPI. [Website](https://fortheloveof.studio/code/agiw-mcp/) · [Latest release](https://github.com/louiscalata/agiw-mcp/releases/tag/v0.2.0).
 
 Changes since `v0.2.0` are summarized in [CHANGELOG.md](CHANGELOG.md). For changes in `v0.2.0`, see the [release notes](docs/release-notes/v0.2.0.md).
 
