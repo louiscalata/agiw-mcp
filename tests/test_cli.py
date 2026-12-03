@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -40,6 +41,25 @@ class CliTests(IsolatedTestCase):
             with mock.patch("sys.stdout", new_callable=io.StringIO) as output:
                 self.assertEqual(cli.main(["--version"]), 0)
             self.assertEqual(output.getvalue().strip(), f"agiw-mcp {__version__}")
+
+    def test_git_revision_requires_tracked_package_files(self):
+        with mock.patch.object(cli.subprocess, "run") as run:
+            run.side_effect = [
+                subprocess.CompletedProcess([], 0, str(ROOT) + "\n", ""),
+                subprocess.CompletedProcess([], 0, "other_package/__init__.py\n", ""),
+            ]
+            self.assertIsNone(cli.git_revision())
+        self.assertEqual(run.call_count, 2)
+
+    def test_git_revision_accepts_package_at_repository_root(self):
+        with mock.patch.object(cli, "__file__", str(ROOT / "__main__.py")):
+            with mock.patch.object(cli.subprocess, "run") as run:
+                run.side_effect = [
+                    subprocess.CompletedProcess([], 0, str(ROOT) + "\n", ""),
+                    subprocess.CompletedProcess([], 0, "__init__.py\n", ""),
+                    subprocess.CompletedProcess([], 0, "a1b2c3d\n", ""),
+                ]
+                self.assertEqual(cli.git_revision(), "a1b2c3d")
 
     def test_version_matches_pyproject_and_the_cli(self):
         text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
@@ -127,6 +147,18 @@ class CliTests(IsolatedTestCase):
         self.assertFalse(json.loads(revoked.stdout)["granted"])
         self.assertFalse(consent.consent_recorded())
         self.assertIn(b"Consent recorded: no", self.invoke("consent", "show").stdout)
+
+    def test_consent_show_and_revoke_report_tool_errors_without_tracebacks(self):
+        with (
+            mock.patch.dict(os.environ, {"AGIW_MCP_CONFIG_DIR": "relative"}),
+            mock.patch("sys.stderr", new_callable=io.StringIO) as errors,
+        ):
+            for action in ("show", "revoke"):
+                errors.seek(0)
+                errors.truncate(0)
+                self.assertEqual(cli.main(["consent", action]), 1)
+                self.assertIn("absolute", errors.getvalue())
+                self.assertNotIn("Traceback", errors.getvalue())
 
     def test_non_tty_grant_is_refused(self):
         done = self.invoke("consent", "grant")
