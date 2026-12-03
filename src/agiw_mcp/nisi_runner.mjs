@@ -241,9 +241,16 @@ function loopbackFetch(url, init = {}) {
             else if (value != null) headers.append(name, value);
           }
           res.destroy();
-          resolve(new Response(Buffer.concat(chunks), {
-            status: res.statusCode ?? 0, statusText: res.statusMessage ?? '', headers,
-          }));
+          const status = res.statusCode ?? 0;
+          const validStatus = status >= 200 && status <= 599;
+          const nullBody = status === 204 || status === 205 || status === 304 || !validStatus;
+          try {
+            resolve(new Response(nullBody ? null : Buffer.concat(chunks), {
+              status: validStatus ? status : 502, statusText: res.statusMessage ?? '', headers,
+            }));
+          } catch {
+            reject(Object.assign(new Error('LOCAL_CHAT_RESPONSE_UNAVAILABLE'), { code: 'LOCAL_CHAT_RESPONSE_UNAVAILABLE' }));
+          }
         });
         res.on('error', reject);
       });

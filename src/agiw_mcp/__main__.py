@@ -12,7 +12,9 @@ Human commands (never used by MCP clients):
 from __future__ import annotations
 
 import json
+from pathlib import Path
 import signal
+import subprocess
 import sys
 import threading
 
@@ -22,6 +24,47 @@ USAGE = (
     "usage: agiw-mcp [--version | --help | readiness [--all] | status | consent show|grant|revoke"
     " | config show|path|set KEY VALUE]"
 )
+
+
+def git_revision() -> str | None:
+    """Return this source checkout's short revision, or None outside a Git checkout."""
+    package_dir = Path(__file__).resolve().parent
+    try:
+        root = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            cwd=package_dir,
+            capture_output=True,
+            check=True,
+            text=True,
+            timeout=2,
+        ).stdout.strip()
+        try:
+            relative_package = package_dir.relative_to(Path(root).resolve())
+        except ValueError:
+            return None
+        tracked = subprocess.run(
+            ["git", "-C", root, "ls-files", "--full-name"],
+            cwd=package_dir,
+            capture_output=True,
+            check=True,
+            text=True,
+            timeout=2,
+        )
+        package_prefix = "" if relative_package == Path(".") else relative_package.as_posix().rstrip("/") + "/"
+        if not any(line.startswith(package_prefix) for line in tracked.stdout.splitlines()):
+            return None
+        result = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=package_dir,
+            capture_output=True,
+            check=True,
+            text=True,
+            timeout=2,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    revision = result.stdout.strip()
+    return revision if revision and all(char in "0123456789abcdef" for char in revision) else None
 
 
 def help_text() -> str:
@@ -69,12 +112,20 @@ def _consent_cli(action: str) -> int:
     from .errors import ToolError
 
     if action == "show":
-        info = consent.show()
+        try:
+            info = consent.show()
+        except ToolError as exc:
+            print(exc.message, file=sys.stderr)
+            return 1
         print(info["disclosure"])
         print(f"Consent recorded: {'yes' if info['granted'] else 'no'}")
         return 0
     if action == "revoke":
-        _print(consent.revoke())
+        try:
+            _print(consent.revoke())
+        except ToolError as exc:
+            print(exc.message, file=sys.stderr)
+            return 1
         return 0
     if action == "grant":
         print(consent.disclosure_text())
@@ -132,7 +183,9 @@ def main(argv: list[str] | None = None) -> int:
             for name, handler in previous.items():
                 signal.signal(name, handler)
     if args == ["--version"]:
-        print(f"agiw-mcp {__version__}")
+        revision = git_revision()
+        suffix = f" ({revision})" if revision else ""
+        print(f"agiw-mcp {__version__}{suffix}")
         return 0
     if args in (["--help"], ["-h"], ["help"]):
         print(help_text(), end="")
