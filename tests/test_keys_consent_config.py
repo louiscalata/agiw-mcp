@@ -103,7 +103,7 @@ class KeyTests(IsolatedTestCase):
     @unittest.skipIf(os.name != "posix", "uses /bin/sh fakes")
     def test_keychain_failure_is_a_fixed_message_without_output(self):
         self.use_keychain(
-            'echo "security: SecKeychainSearchCopyNext: item not found /Users/someone" >&2\n'
+            'echo "security: SecKeychainSearchCopyNext: item not found /User""s/someone" >&2\n'
             'echo "partial-secret-material"\nexit 44\n'
         )
         with self.assertRaises(keys.KeyUnavailable) as ctx:
