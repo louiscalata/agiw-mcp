@@ -30,6 +30,29 @@ def git_revision() -> str | None:
     """Return this source checkout's short revision, or None outside a Git checkout."""
     package_dir = Path(__file__).resolve().parent
     try:
+        root = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            cwd=package_dir,
+            capture_output=True,
+            check=True,
+            text=True,
+            timeout=2,
+        ).stdout.strip()
+        try:
+            relative_package = package_dir.relative_to(Path(root).resolve())
+        except ValueError:
+            return None
+        tracked = subprocess.run(
+            ["git", "-C", root, "ls-files", "--full-name"],
+            cwd=package_dir,
+            capture_output=True,
+            check=True,
+            text=True,
+            timeout=2,
+        )
+        package_prefix = "" if relative_package == Path(".") else relative_package.as_posix().rstrip("/") + "/"
+        if not any(line.startswith(package_prefix) for line in tracked.stdout.splitlines()):
+            return None
         result = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],
             cwd=package_dir,
@@ -89,12 +112,20 @@ def _consent_cli(action: str) -> int:
     from .errors import ToolError
 
     if action == "show":
-        info = consent.show()
+        try:
+            info = consent.show()
+        except ToolError as exc:
+            print(exc.message, file=sys.stderr)
+            return 1
         print(info["disclosure"])
         print(f"Consent recorded: {'yes' if info['granted'] else 'no'}")
         return 0
     if action == "revoke":
-        _print(consent.revoke())
+        try:
+            _print(consent.revoke())
+        except ToolError as exc:
+            print(exc.message, file=sys.stderr)
+            return 1
         return 0
     if action == "grant":
         print(consent.disclosure_text())

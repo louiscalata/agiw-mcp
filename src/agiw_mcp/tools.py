@@ -58,6 +58,29 @@ def _git_revision() -> str | None:
     """Return this source checkout's short revision, or None outside a Git checkout."""
     package_dir = Path(__file__).resolve().parent
     try:
+        root = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            cwd=package_dir,
+            capture_output=True,
+            check=True,
+            text=True,
+            timeout=2,
+        ).stdout.strip()
+        try:
+            relative_package = package_dir.relative_to(Path(root).resolve())
+        except ValueError:
+            return None
+        tracked = subprocess.run(
+            ["git", "-C", root, "ls-files", "--full-name"],
+            cwd=package_dir,
+            capture_output=True,
+            check=True,
+            text=True,
+            timeout=2,
+        )
+        package_prefix = "" if relative_package == Path(".") else relative_package.as_posix().rstrip("/") + "/"
+        if not any(line.startswith(package_prefix) for line in tracked.stdout.splitlines()):
+            return None
         result = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],
             cwd=package_dir,
