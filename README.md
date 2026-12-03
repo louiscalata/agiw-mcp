@@ -27,12 +27,12 @@ agiw-mcp --version
 agiw-mcp status
 ```
 
-`agiw-mcp --version` prints `agiw-mcp 0.2.0`. `agiw-mcp status` prints the full status JSON (versions, configuration and which prerequisites pass); the `agiw_status` tool returns the same report over MCP.
+`agiw-mcp --version` prints `agiw-mcp 0.2.0` and, in a Git checkout, appends the short commit revision in parentheses. `agiw-mcp status` prints the full status JSON (versions, revision when Git metadata is available, configuration and which prerequisites pass); the `agiw_status` tool returns the same report over MCP. Installed distributions without Git metadata report a null status revision and omit it from `--version`.
 
 Other ways to install:
 
 - Try it without installing: `uvx --from "git+https://github.com/louiscalata/agiw-mcp@v0.2.0" agiw-mcp --version`.
-- Follow the default branch: drop `@v0.2.0`, or use `@main`. Unreleased commits on main also print `0.2.0`, so the git revision identifies them.
+- Follow the default branch: drop `@v0.2.0`, or use `@main`. The package version stays `0.2.0` until a release is assigned; the Git revision identifies the source commit when metadata is available.
 - From a clone: `git clone https://github.com/louiscalata/agiw-mcp.git`, then `pipx install .` or `uv tool install .` inside it.
 - The earlier `v0.1.0` tag (`f69630a`) does not include later commits; its version string is `0.1.0`.
 
@@ -46,7 +46,7 @@ agiw-mcp readiness
 
 The JSON has `"status": "NOT_READY"` and `"missing": {"id": "models", ...}`. With Node 22 on `PATH` and no model ids, that is the first failed check. `READY` also needs two different model IDs. By default, both must appear in `GET <model_base_url>/models`. If `reviewer_base_url` is set, the author must appear in the author server's list and the reviewer in the reviewer server's list. See [Configuration file and environment variables](#configuration-file-and-environment-variables).
 
-With no arguments, `agiw-mcp` speaks MCP on stdin and stdout. An initialize request for protocol `2025-03-26`, then `tools/list`, returned server `agiw-mcp` `0.2.0` and these tools: `agiw_readiness`, `agiw_status`, `agiw_consent`, `agiw_jev_pre`, `agiw_jev_post`, `agiw_nisi_run`.
+With no arguments, `agiw-mcp` speaks MCP on stdin and stdout. An initialize request for protocol `2025-03-26`, then `tools/list`, returned server `agiw-mcp` `0.2.0` and these tools: `agiw_readiness`, `agiw_status`, `agiw_consent`, `agiw_jev_pre`, `agiw_jev_post`, `agiw_nisi_run`. The human-readable `status` command also reports the short Git revision when run from a checkout.
 
 The legacy `initialize` handshake accepts `2025-11-25`, `2025-06-18`, `2025-03-26`, and `2024-11-05`.
 
