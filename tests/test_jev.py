@@ -1,5 +1,6 @@
 # Copyright 2026 Louis Calata
 # SPDX-License-Identifier: Apache-2.0
+import hashlib
 import json
 import os
 import unittest
@@ -136,6 +137,13 @@ class JevTests(IsolatedTestCase):
         self.assertEqual(entry["inputBytes"], len(secret_task.encode()))
         if os.name == "posix":
             self.assertEqual((self.config_dir / activity.LOG_FILE).stat().st_mode & 0o777, 0o600)
+
+    def test_activity_request_hash_matches_wire_body(self):
+        self.grant_consent()
+        os.environ["TYPESAFE_API_KEY"] = FAKE_KEY
+        self.call("pre", "Review café behavior.")
+        entry = json.loads((self.config_dir / activity.LOG_FILE).read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual(entry["requestSha256"], hashlib.sha256(self.server.requests[-1]["body"]).hexdigest())
 
     def test_key_never_appears_in_any_tool_output(self):
         self.grant_consent()

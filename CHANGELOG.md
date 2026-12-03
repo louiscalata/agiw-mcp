@@ -8,6 +8,7 @@ until a new release is assigned. Entries under Unreleased are not a new release.
 
 ### Added
 
+- Report the short Git revision in `agiw_status` and `agiw-mcp status`, and append it to `agiw-mcp --version`, when run from a Git checkout. Commands remain usable without Git metadata; status reports a null revision and `--version` prints only the package version.
 - Add `agiw-mcp config show`, `path` and `set` for viewing effective configuration, finding `config.json`, and safely editing the four supported model and loopback URL settings. Security-sensitive keys remain manual-only.
 
 ## [0.2.0] - 2026-11-19

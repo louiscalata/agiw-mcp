@@ -9,7 +9,6 @@ There is no automatic retry. Errors carry fixed messages only.
 from __future__ import annotations
 
 import hashlib
-import json
 import math
 import re
 import time
@@ -17,7 +16,7 @@ import time
 from . import activity, consent, keys
 from .config import Config
 from .errors import ToolError
-from .net import HttpFailure, NetworkRefused, request_json
+from .net import HttpFailure, NetworkRefused, encode_json_body, request_json
 from .questions import QUESTIONS, STATE_KEY, is_flagged
 
 TIMEOUT = 30.0
@@ -166,7 +165,7 @@ def analyse(phase: str, text, config: Config) -> dict:
         raise ToolError("KEY_UNAVAILABLE", keys.KEY_UNAVAILABLE_MESSAGE) from None
     questions = QUESTIONS[phase]
     body = {"model": config.jev_model, "state": {STATE_KEY[phase]: sent_text}, "questions": questions}
-    request_sha = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    request_sha = hashlib.sha256(encode_json_body(body)).hexdigest()
     started = time.monotonic()
 
     def log(outcome: str, status=None, flagged=None):
