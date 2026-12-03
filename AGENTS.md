@@ -90,6 +90,7 @@ use the existing Mac runner (`mac-m5`); same-repo Windows jobs use the PC
 - Do not commit secrets. Match the existing Python modules:
   `from __future__ import annotations`, a copyright line, and
   `SPDX-License-Identifier: Apache-2.0`.
+- Do not copy code from `old-phone-os` (GPL-3.0-or-later) into this Apache-2.0 repository. Code may flow from this repository to `old-phone-os`.
 - Keep runtime dependencies empty. Tests stay on loopback fakes.
 - Python style is [docs/python-style.md](docs/python-style.md). `ruff format`
   owns layout; the rule set, line length 120, target `py310`, and the

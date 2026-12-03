@@ -52,6 +52,18 @@ def ticket(ticket_id="T-1", state="Granted", scope=("src",), owner="writer"):
 
 
 class TicketValidationTests(IsolatedTestCase):
+    @_SKIP_ADMISSION
+    def test_identity_key_fifo_does_not_block(self):
+        state = self.tmp / "fifo-state"
+        state.mkdir(mode=0o700)
+        os.mkfifo(state / "identity.key", 0o600)
+        result = []
+        worker = threading.Thread(target=lambda: result.append(tickets._read_identity_secret(state, None)), daemon=True)
+        worker.start()
+        worker.join(timeout=2)
+        self.assertFalse(worker.is_alive(), "reading a FIFO identity key must not block")
+        self.assertEqual(result, [None])
+
     def test_admissible_states(self):
         for state in ("Granted", "Active"):
             self.assertEqual(tickets.validate(ticket(state=state))["claimState"], state)

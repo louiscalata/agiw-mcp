@@ -42,7 +42,8 @@ jobs:
     name: Python ${{ matrix.python }} / Node ${{ matrix.node }} / ${{ matrix.os }}
     # Linux uses GitHub-hosted Ubuntu; same-repo macOS uses mac-m5. Fork PRs stay hosted.
     runs-on: >-
-      ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
+      ${{ github.repository == 'louiscalata/agiw-mcp' &&
+          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
           matrix.os == 'macos-latest' && fromJSON('["self-hosted", "mac-m5"]') || matrix.os }}
     timeout-minutes: 15
     env:
@@ -211,7 +212,7 @@ jobs:
   windows:
     name: Python 3.12 / Node 22 / windows-latest
     # Same-repo events use the PC runner; fork pull requests stay on GitHub-hosted Windows.
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","pc-win"]') || 'windows-latest' }}
+    runs-on: ${{ github.repository == 'louiscalata/agiw-mcp' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","pc-win"]') || 'windows-latest' }}
     timeout-minutes: 20
     env:
       PYTHONWARNINGS: error
