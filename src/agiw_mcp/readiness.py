@@ -243,7 +243,11 @@ def _list_models(endpoint: str, url_key: str):
             f"1234) or set {url_key} to the address it listens on.",
         )
     data = body.get("data") if isinstance(body, dict) else None
-    listed = {item.get("id") for item in data if isinstance(item, dict)} if isinstance(data, list) else set()
+    listed = (
+        {item["id"] for item in data if isinstance(item, dict) and isinstance(item.get("id"), str)}
+        if isinstance(data, list)
+        else set()
+    )
     return listed, None
 
 
