@@ -1,8 +1,14 @@
 # Roadmap
 
-The latest release is `v0.2.0`. Main reports version `0.2.0`; see [CHANGELOG.md](CHANGELOG.md) and the [v0.2.0 release notes](docs/release-notes/v0.2.0.md).
+The latest release is `v0.2.0`; see [CHANGELOG.md](CHANGELOG.md) and the [v0.2.0 release notes](docs/release-notes/v0.2.0.md).
 
-## Next release
+## In v0.2.0
+
+- [x] Assign a version and publish a reviewed release containing the changes on main (`v0.2.0`, GitHub only, not PyPI).
+
+## On main, unreleased
+
+- [x] Report a development version and source revision in status for non-tagged checkouts.
 
 - [x] Correct the public documentation found by the public review (#41), and the v0.1.0 release notes, repository description and homepage on GitHub.
 - [x] Fix Nisi transport IPv6 loopback handling, enforce the 8 MiB response limit during receipt, and reject empty query and fragment delimiters in base URLs (#42).
@@ -22,7 +28,6 @@ The latest release is `v0.2.0`. Main reports version `0.2.0`; see [CHANGELOG.md]
 - [x] Refuse Jev activity-log symlink, hard-link and non-regular targets; create a missing log exclusively and verify the opened file before appending. Preserve the existing rotation threshold, JSON line shape and best-effort behavior. Regression tests cover static symlink/hard-link entries, a symlink swap before open, and a competing create after the absence check.
 - [x] Test Python 3.14 in CI next to 3.10, 3.12 and 3.13 (#73).
 - [ ] Resolve the two remaining public-review findings: commit metadata in published history, and the private scrub definitions listed under Deferred work. Both need an owner decision.
-- [x] Assign a version and publish a reviewed release containing the changes on main (`v0.2.0`, GitHub only, not PyPI).
 
 ## Validation
 
