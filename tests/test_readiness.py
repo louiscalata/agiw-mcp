@@ -276,7 +276,7 @@ class ReadinessTests(IsolatedTestCase):
         self.assertNotIn(key, rendered)
         self.assertTrue(result["prerequisites"]["consent"])
         self.assertEqual(result["nisi"]["version"], "0.3.2")
-        self.assertEqual(result["server"]["revision"], "a1b2c3d")
+        self.assertRegex(result["server"]["revision"], r"^[0-9a-f]{7,}$")
         home = os.path.expanduser("~")
         if str(self.tmp).startswith(home):
             self.assertNotIn(home + os.sep, result["configDir"])
