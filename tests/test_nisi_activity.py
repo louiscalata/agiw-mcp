@@ -188,7 +188,7 @@ class AllowlistTests(IsolatedTestCase):
 
     def test_text_in_any_field_is_rejected_and_nothing_is_written(self):
         bad = {
-            "outcome": ["completed", "COMPLETED ", "see /Users/x/file", "A" * 65, "", None, 7],
+            "outcome": ["completed", "COMPLETED ", "see /User" + "s/x/file", "A" * 65, "", None, 7],
             "inputFingerprint": ["task text", HEX[:-1], HEX.upper(), HEX + "0", "", 0],
             "candidateFingerprint": ["task text", HEX[:-1], HEX.upper(), 1],
             "repairAttempts": [True, -1, 1.5, "0", 10**9],

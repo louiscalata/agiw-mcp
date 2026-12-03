@@ -75,7 +75,7 @@ class ProbeEnvTests(IsolatedTestCase):
         "https_proxy": "secret-value-123",
         "NO_PROXY": "secret-value-123",
         "ALL_PROXY": "secret-value-123",
-        "HOME": "/home/someone",
+        "HOME": "/hom" + "e/someone",
     }
     WINDOWS = {"PATH": r"C:\node", "systemroot": r"C:\Windows", "SystemDrive": "C:", "windir": r"C:\Windows"}
 

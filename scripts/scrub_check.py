@@ -36,15 +36,14 @@ MAX_FILE_BYTES = 8 * 1024 * 1024
 
 # scrub-patterns-begin
 RULES = [
-    ("private-home-macos", re.compile(r"/Users/louiscalata")),
-    ("private-home-linux", re.compile(r"/home/louiscalata")),
-    ("private-user-at", re.compile(r"louiscalata@")),
+    ("private-home-macos", re.compile(r"/Users/[^/\s]+")),
+    ("private-home-linux", re.compile(r"/home/[^/\s]+")),
+    ("private-user-at", re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE)),
     ("rfc1918-10", re.compile(r"(?<![\d.])10\.\d{1,3}\.\d{1,3}\.\d{1,3}(?![\d.])")),
     ("rfc1918-172", re.compile(r"(?<![\d.])172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}(?![\d.])")),
     ("rfc1918-192", re.compile(r"(?<![\d.])192\.168\.\d{1,3}\.\d{1,3}(?![\d.])")),
     ("mdns-local-host", re.compile(r"(?<![\w/~.-])[a-z0-9][a-z0-9-]*\.local\b(?![(\w-])", re.IGNORECASE)),
     ("notion-url", re.compile(r"app\.notion\.com|notion\.so\b", re.IGNORECASE)),
-    ("private-share", re.compile(r"sharedchami", re.IGNORECASE)),
     ("api-key-sk", re.compile(r"\bsk-[A-Za-z0-9_-]{20,}")),
     ("bearer-token", re.compile(r"Bearer\s+[A-Za-z0-9._~+/=-]{20,}")),
     ("pem-private-key", re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")),
@@ -58,6 +57,7 @@ PRIVATE_HOST_SHA256 = frozenset(
         "b38ebe1a739174bcdd0095c2b59fcb0d61506cb9e8731bc953e30bce3dc99586",
     }
 )
+PRIVATE_SHARE_SHA256 = "ea840d4b6e59481387cf89bdb8210c5d950eee01ea02edcd1cd1c4be695a4128"
 HOST_TOKEN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*", re.IGNORECASE)
 # scrub-patterns-end
 
@@ -105,6 +105,11 @@ def scan(root: Path) -> list[tuple[str, int, str]]:
                         findings.append((str(path.relative_to(root)), number, rule))
                 if _has_private_host(line):
                     findings.append((str(path.relative_to(root)), number, "private-host"))
+                if any(
+                    hashlib.sha256(token.lower().encode("utf-8")).hexdigest() == PRIVATE_SHARE_SHA256
+                    for token in HOST_TOKEN.findall(line)
+                ):
+                    findings.append((str(path.relative_to(root)), number, "private-share"))
     return findings
 
 

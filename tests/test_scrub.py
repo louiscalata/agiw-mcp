@@ -14,9 +14,9 @@ _spec.loader.exec_module(scrub_check)
 # Samples are assembled at run time so this file never contains them literally.
 OWNER = "louis" + "calata"
 SAMPLES = {
-    "private-home-macos": "/Users/" + OWNER + "/project",
-    "private-home-linux": "/home/" + OWNER + "/project",
-    "private-user-at": OWNER + "@" + "example",
+    "private-home-macos": "/User" + "s/example-user/project",
+    "private-home-linux": "/hom" + "e/example-user/project",
+    "private-user-at": "test@" + "example.invalid",
     "rfc1918-10": "10.0" + ".4.7",
     "rfc1918-172": "172.20" + ".1.1",
     "rfc1918-192": "192.168" + ".0.10",
