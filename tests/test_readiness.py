@@ -280,7 +280,7 @@ class ReadinessTests(IsolatedTestCase):
     def test_status_revision_requires_tracked_package_files(self):
         with mock.patch.object(tools.subprocess, "run") as run:
             run.side_effect = [
-                subprocess.CompletedProcess([], 0, str(tools.__file__).split("/src/")[0] + "\n", ""),
+                subprocess.CompletedProcess([], 0, str(tools.Path(tools.__file__).resolve().parents[2]) + "\n", ""),
                 subprocess.CompletedProcess([], 0, "other_package/__init__.py\n", ""),
             ]
             self.assertIsNone(tools._git_revision())
