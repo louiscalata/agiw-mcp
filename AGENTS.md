@@ -107,6 +107,8 @@ use the existing Mac runner (`mac-m5`); same-repo Windows jobs use the PC
 - Do not create a git tag, a GitHub release, or a PyPI publication unless
   Louis has said yes for that release. Do not bump the version past `0.2.0`
   unless the maintainer assigns a release.
+- This repository is not published to npm or PyPI. Direct users to the GitHub
+  repository; check registry ownership before recommending a matching package.
 - Never edit `AGIW.md`.
 - Do not record raw device identifiers in source, tests, docs, issues, or
   log lines. That includes a machine id, a host UUID, a hostname, a MAC
