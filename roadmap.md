@@ -2,7 +2,10 @@
 
 The latest release is `v0.2.0`; see [CHANGELOG.md](CHANGELOG.md) and the
 [v0.2.0 release notes](docs/release-notes/v0.2.0.md). The package version
-remains `0.2.0` until a new release is assigned. Current main reports version `0.2.0`.
+remains `0.2.0` and `agiw-mcp --version` prints `agiw-mcp 0.2.0` until a new
+release is assigned.
+`agiw_status` reports a checkout-specific development version and revision
+when Git metadata is available.
 
 ## Current scope
 
