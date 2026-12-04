@@ -50,7 +50,7 @@ globalThis.agiwMcpFetch = async (_url, init) => {
   const body = JSON.parse(init.body);
   const operation = body.response_format.json_schema.name;
   if (mode === 'error') throw new Error('private provider failure');
-  if (mode === 'late') await new Promise(resolve => setTimeout(resolve, 100));
+  if (mode === 'late') await new Promise(resolve => setTimeout(resolve, 1500));
   const candidate = {files: [{path: 'answer.py', content:
     mode === 'repair' && operation === 'nisi_draft' ? 'return 1\\n' : 'answer = 42\\n'}]};
   const answer = operation === 'nisi_draft' ? {candidate, note: 'edit'}
@@ -114,7 +114,7 @@ await import(RUNNER);
         self.assertNotIn("private provider failure", json.dumps(events))
 
     def test_late_adapter_settlement_cannot_follow_the_final_result(self):
-        events, result, _ = self.runner("late", deadlineMs=30)
+        events, result, _ = self.runner("late", deadlineMs=500)
         self.assertEqual(result["report"]["outcome"], "TIMED_OUT")
         self.assertEqual(events, [{"kind": EVENT_KIND, "stage": "author", "attempt": 0, "status": "started"}])
 

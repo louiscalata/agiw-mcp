@@ -36,7 +36,11 @@ def run(args: list[str]) -> int:
         return 2
     _, key, text = args
     if key not in _EDITABLE:
-        sys.stderr.write("refused: edit config.json by hand\n")
+        if key in config._KEYS:
+            sys.stderr.write(f"refused: edit {key!r} in config.json by hand.\n")
+        else:
+            sys.stderr.write(f"refused: {key!r} is not a known key.\n")
+        sys.stderr.write(f"config set accepts: {', '.join(sorted(_EDITABLE))}\n")
         return 2
 
     try:

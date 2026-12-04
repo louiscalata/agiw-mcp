@@ -10,7 +10,10 @@ from support import ROOT
 
 class WorkflowTests(unittest.TestCase):
     def setUp(self):
-        self.workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        path = ROOT / ".github" / "workflows" / "ci.yml"
+        if not path.is_file():
+            self.skipTest(".github/workflows/ci.yml is not in an sdist")
+        self.workflow = path.read_text(encoding="utf-8")
 
     def test_push_trigger_is_limited_to_main(self):
         triggers = re.search(r"(?m)^on:\n((?:  [^\n]*\n)+)", self.workflow)

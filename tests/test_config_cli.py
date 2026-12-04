@@ -100,16 +100,29 @@ class ConfigCliTests(IsolatedTestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.config_file.stat().st_mode & 0o777, 0o600)
 
-    def test_refuses_security_and_unknown_keys_without_changing_file(self):
+    def test_refuses_known_manual_keys_without_changing_file(self):
         original = {"model_base_url": "http://127.0.0.1:1234/v1", "require_ticket": True}
         self.seed_file(original)
-        for key in ("allow_unsandboxed_nisi", "nisi_activity_log", "check_python", "require_ticket", "unknown"):
+        before = self.config_file.read_bytes()
+        for key in ("allow_unsandboxed_nisi", "nisi_activity_log", "check_python", "require_ticket"):
             with self.subTest(key=key):
-                before = self.config_file.read_bytes()
-                done = self.invoke("set", key, "false")
+                done = self.invoke("set", key, "private-value")
                 self.assertEqual(done.returncode, 2)
-                self.assertIn(b"refused: edit config.json by hand", done.stderr)
+                self.assertIn(f"edit {key!r} in config.json by hand".encode(), done.stderr)
+                self.assertIn(b"author_model, model_base_url, reviewer_base_url, reviewer_model", done.stderr)
+                self.assertNotIn(b"private-value", done.stdout + done.stderr)
                 self.assertEqual(self.config_file.read_bytes(), before)
+
+    def test_refuses_unknown_key_without_changing_file(self):
+        self.seed_file({"require_ticket": True})
+        before = self.config_file.read_bytes()
+        done = self.invoke("set", "unknown", "private-value")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn(b"'unknown' is not a known key", done.stderr)
+        self.assertNotIn(b"by hand", done.stderr)
+        self.assertIn(b"author_model, model_base_url, reviewer_base_url, reviewer_model", done.stderr)
+        self.assertNotIn(b"private-value", done.stdout + done.stderr)
+        self.assertEqual(self.config_file.read_bytes(), before)
 
     def test_rejects_non_loopback_url_without_changing_file(self):
         self.seed_file({"model_base_url": "http://127.0.0.1:1234/v1"})

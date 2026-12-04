@@ -66,17 +66,21 @@ python3 -m build
 
 `.github/workflows/ci.yml` runs on pushes to `main` and on all pull requests.
 Permissions are `contents: read`. Linux jobs use GitHub-hosted Ubuntu.
-Only pushes to upstream `main` select the self-hosted macOS (`mac-m5`) and
-Windows (`pc-win`) runners. All pull requests use GitHub-hosted runners.
+The checked-in workflow selects the self-hosted macOS (`mac-m5`) and
+Windows (`pc-win`) runners only for pushes to upstream `main`. It selects
+GitHub-hosted runners for pull requests and pushes to a fork's own `main`.
+A pull request can edit the workflow it runs. Repository settings require
+maintainer approval for fork pull request workflows from all external
+contributors and default `GITHUB_TOKEN` to read-only.
 
 - `lint`: Ruff 0.17.4, pinned. `ruff check` and `ruff format --check` on `src`,
   `tests`, and `scripts`. `Check vendored Nisi` verifies the file tree and the runtime pin offline.
 - `test`: Python 3.10, 3.12, 3.13 and 3.14 with Node 22, plus Python 3.13 with
-  Node 24, on Linux and macOS. Scrub, `compileall -q src`, and unit tests.
-  `fail-fast` is false.
+  Node 24, on Linux and macOS. Linux also tests Python 3.11 with Node 22.
+  Scrub, `compileall -q src`, and unit tests. `fail-fast` is false.
 - `python-only`: Python 3.12 with Node hidden, so the fake runner runs.
-- `distribution`: `python -m build`, then install the wheel and the sdist
-  outside the checkout.
+- `distribution`: `python -m build`, run the unit suite from the extracted
+  sdist, then install the wheel and the sdist outside the checkout.
 - `uv-git-install`: install this commit, `--version`, the stdio handshake, and MCP Inspector `tools/list`.
 - `windows`: Python 3.12 and Node 22. Scrub, compile, and unit tests.
   Ticket-admission tests are skipped. Admission itself stays refused.

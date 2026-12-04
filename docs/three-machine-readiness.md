@@ -17,13 +17,18 @@ A passing run prints `suite compatibility passed`.
 
 ## What continuous integration already covers
 
-CI runs on pushes to `main` and on all pull requests. Pushes to upstream
-`main` use `mac-m5` for macOS and `pc-win` for Windows. Linux jobs and all
-pull requests use GitHub-hosted runners. See [AGENTS.md](../AGENTS.md) and
+CI runs on pushes to `main` and on all pull requests. The checked-in
+workflow selects `mac-m5` for macOS and `pc-win` for Windows on pushes to
+upstream `main`. Linux jobs, pull requests and pushes to a fork's own
+`main` select GitHub-hosted runners in that workflow. A pull request can
+edit the workflow it runs. Repository settings require maintainer
+approval for fork pull request workflows from all external contributors
+and default `GITHUB_TOKEN` to read-only. See [AGENTS.md](../AGENTS.md) and
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
 
 - Unit tests, the scrub check and `compileall` on Linux and macOS for Python
   3.10, 3.12, 3.13 and 3.14, with Node 22, plus Python 3.13 with Node 24.
+  Linux also tests Python 3.11 with Node 22.
 - The same checks on Windows with Python 3.12 and Node 22. Ticket-admission
   tests are skipped there because admission itself is refused
   (`TICKET_UNSUPPORTED_PLATFORM`) before the ticket directory is touched.
@@ -90,7 +95,7 @@ packages:
   tests, a live TypeSafe request, a real local model run, and launching an MCP
   client: NOT_RUN
 
-Windows unit tests run on `pc-win` for pushes to upstream `main` and on
-GitHub-hosted Windows for pull requests. A fresh
+The checked-in workflow runs Windows unit tests on `pc-win` for pushes to
+upstream `main` and on GitHub-hosted Windows for pull requests. A fresh
 hands-on checkout on the PC and on Monterey remains NOT_RUN until someone runs
 the commands above there and records the result.
