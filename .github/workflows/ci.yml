@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -44,6 +45,7 @@ jobs:
     runs-on: >-
       ${{ github.repository == 'louiscalata/agiw-mcp' &&
           github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
           matrix.os == 'macos-latest' && fromJSON('["self-hosted", "mac-m5"]') || matrix.os }}
     timeout-minutes: 15
     env:
@@ -211,8 +213,12 @@ jobs:
 
   windows:
     name: Python 3.12 / Node 22 / windows-latest
-    # Same-repo events use the PC runner; fork pull requests stay on GitHub-hosted Windows.
-    runs-on: ${{ github.repository == 'louiscalata/agiw-mcp' && github.event_name == 'push' && fromJSON('["self-hosted","pc-win"]') || 'windows-latest' }}
+    # Upstream main pushes use pc-win. Pull requests use GitHub-hosted Windows.
+    runs-on: >-
+      ${{ github.repository == 'louiscalata/agiw-mcp' &&
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          fromJSON('["self-hosted","pc-win"]') || 'windows-latest' }}
     timeout-minutes: 20
     env:
       PYTHONWARNINGS: error

@@ -61,7 +61,7 @@ Not read: the pages for `GetFileInformationByHandleEx`, `GetFinalPathNameByHandl
 - Server shutdown: SIGTERM and SIGHUP handlers unwind the run's `finally` blocks (`__main__.py:75-93`). SIGHUP is looked up with `getattr` (`__main__.py:82`), so it is skipped on Windows. Python allows `signal.signal(SIGTERM)` on Windows `[doc: signal]`, but that page does not say when Windows delivers it. A parent that ends the server with `TerminateProcess` runs no handler `[general]`. `SECURITY.md:203` lists uncatchable termination as out of scope.
 - The documented gap: "On timeout, agiw-mcp kills the process group on POSIX and only the runner process on Windows" (`SECURITY.md:165-166`; `CHANGELOG.md:69` says cleanup runs on handled signals).
 - The kill tests are POSIX only: `tests/test_nisi_boundaries.py:17` skips the class unless `os.name == "posix"`, and the grandchild test uses `sleep`, `SIGKILL` and `os.kill(pid, 0)` (`tests/test_nisi_boundaries.py:31-60`); `tests/test_nisi.py:255` also depends on a shebang fake runner. No test exercises a Windows kill path.
-- CI: the `windows` job runs scrub, compile and unit tests on Python 3.12 and Node 22 (`ci.yml:191-215`). Same-repo events use the self-hosted `pc-win` runner; fork pull requests use `windows-latest` (`ci.yml:194`, `AGENTS.md:67-68`). So a test written for "windows-latest" also runs on the PC for same-repo events.
+- The CI `windows` job runs scrub, compile and unit tests on Python 3.12 and Node 22. Pushes to upstream `main` use the self-hosted `pc-win` runner. All pull requests use GitHub-hosted `windows-latest`. Other pushes fall outside the workflow trigger. See [CI](../../.github/workflows/ci.yml) and [AGENTS.md](../../AGENTS.md).
 
 ## Requirements
 
@@ -242,7 +242,7 @@ flowchart TD
 
 ## Tests that would pin it
 
-Tag: H = can run on a GitHub-hosted `windows-latest` runner (and on the `pc-win` runner, since same-repo events go there, `ci.yml:194`). P = needs a real PC with a second account or special setup. All are written against the pinned design; none has been run.
+H cases can run on GitHub-hosted `windows-latest` for pull requests and on `pc-win` for pushes to upstream `main`. P cases need a real PC with a second account or special setup. These cases describe the pinned design and are all NOT_RUN.
 
 | Id | What it pins | Where |
 |---|---|---|

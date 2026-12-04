@@ -64,10 +64,10 @@ python3 -m build
 
 ## CI
 
-`.github/workflows/ci.yml` runs on push and on pull request. Permissions are
-`contents: read`. Linux jobs use GitHub-hosted Ubuntu. Same-repo macOS jobs
-use the existing Mac runner (`mac-m5`); same-repo Windows jobs use the PC
-(`pc-win`). Fork pull requests use GitHub-hosted runners.
+`.github/workflows/ci.yml` runs on pushes to `main` and on all pull requests.
+Permissions are `contents: read`. Linux jobs use GitHub-hosted Ubuntu.
+Only pushes to upstream `main` select the self-hosted macOS (`mac-m5`) and
+Windows (`pc-win`) runners. All pull requests use GitHub-hosted runners.
 
 - `lint`: Ruff 0.17.4, pinned. `ruff check` and `ruff format --check` on `src`,
   `tests`, and `scripts`. `Check vendored Nisi` verifies the file tree and the runtime pin offline.

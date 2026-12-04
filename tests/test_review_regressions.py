@@ -343,6 +343,7 @@ class LifecycleRegressions(IsolatedTestCase):
         from support import subprocess_env
 
         child = "import os, pathlib, time; pathlib.Path('child-pid').write_text(str(os.getpid())); time.sleep(60)"
+        self.config_dir.mkdir(mode=0o700)
         self.write_config(author_model="author", reviewer_model="reviewer", allow_unsandboxed_nisi=True)
         script = """
 import sys
