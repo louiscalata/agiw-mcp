@@ -17,9 +17,9 @@ A passing run prints `suite compatibility passed`.
 
 ## What continuous integration already covers
 
-Same-repo macOS jobs use the existing `mac-m5` runner. Same-repo Windows jobs
-use the existing `pc-win` runner. Linux jobs and fork pull requests use
-GitHub-hosted runners. See [AGENTS.md](../AGENTS.md) and
+CI runs on pushes to `main` and on all pull requests. Pushes to upstream
+`main` use `mac-m5` for macOS and `pc-win` for Windows. Linux jobs and all
+pull requests use GitHub-hosted runners. See [AGENTS.md](../AGENTS.md) and
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
 
 - Unit tests, the scrub check and `compileall` on Linux and macOS for Python
@@ -90,6 +90,7 @@ packages:
   tests, a live TypeSafe request, a real local model run, and launching an MCP
   client: NOT_RUN
 
-Windows unit tests continue to run in CI on the `pc-win` runner. A fresh
+Windows unit tests run on `pc-win` for pushes to upstream `main` and on
+GitHub-hosted Windows for pull requests. A fresh
 hands-on checkout on the PC and on Monterey remains NOT_RUN until someone runs
 the commands above there and records the result.

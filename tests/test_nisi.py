@@ -178,15 +178,25 @@ if MODE == "nonzero":
         self.assertEqual(ctx.exception.code, "NISI_RUNNER_FAILED")
         self.assertIn("successful exit", ctx.exception.message)
 
+    def fail_workspace_cleanup(self):
+        cleanup = nisi.tempfile.TemporaryDirectory.cleanup
+
+        def fail(workspace):
+            # Keep the workspace alive and remove it after inspecting the failed run.
+            self.addCleanup(cleanup, workspace)
+            raise PermissionError("private runtime detail")
+
+        return mock.patch.object(nisi.tempfile.TemporaryDirectory, "cleanup", autospec=True, side_effect=fail)
+
     def test_cleanup_failure_overrides_success(self):
-        with mock.patch.object(nisi.shutil, "rmtree", side_effect=PermissionError("private runtime detail")):
+        with self.fail_workspace_cleanup():
             with self.assertRaises(ToolError) as ctx:
                 self.run_with("ok", expect_clean=False, allow_unsandboxed_nisi=True)
         self.assertEqual(ctx.exception.code, "NISI_CLEANUP_FAILED")
         self.assertNotIn("private runtime detail", str(ctx.exception.payload()))
 
     def test_cleanup_failure_preserves_runner_error(self):
-        with mock.patch.object(nisi.shutil, "rmtree", side_effect=PermissionError("private runtime detail")):
+        with self.fail_workspace_cleanup():
             with self.assertRaises(ToolError) as ctx:
                 self.run_with("garbage", expect_clean=False, allow_unsandboxed_nisi=True)
         self.assertEqual(ctx.exception.code, "NISI_RUNNER_FAILED")
