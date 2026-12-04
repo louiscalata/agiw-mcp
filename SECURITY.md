@@ -84,7 +84,10 @@ implemented here. The table does not cover every practice in that guide.
   manifest (itself pinned by SHA-256) before Node starts. The host runner is
   copied separately and is not covered by that manifest. agiw-mcp
   attempts to remove the directory afterwards, also on failure, timeout, cancellation,
-  stdin EOF and handled SIGTERM/SIGHUP; removal errors are ignored. The test suite checks selected project, home
+  stdin EOF and handled SIGTERM/SIGHUP. If removal fails after an otherwise
+  successful run, the tool returns `NISI_CLEANUP_FAILED`; if another tool error
+  already occurred, its result includes `cleanupCode: "NISI_CLEANUP_FAILED"`.
+  The test suite checks selected project, home
   and config directories for changes.
 - Node's version and permission probes (`node --version` and `node --help`)
   run with the inherited `PATH`, `LANG=C.UTF-8` and `NODE_NO_WARNINGS=1`.

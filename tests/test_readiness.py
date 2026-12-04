@@ -1,5 +1,6 @@
 # Copyright 2026 Louis Calata
 # SPDX-License-Identifier: Apache-2.0
+import io
 import os
 import shutil
 import socket
@@ -10,7 +11,8 @@ from unittest import mock
 
 from support import FakeModelServer, IsolatedTestCase
 
-from agiw_mcp import nisi, readiness, tools
+from agiw_mcp import __main__ as cli
+from agiw_mcp import __version__, nisi, readiness, rpc, tools
 
 GOOD_NODE = ("/usr/local/bin/node", (22, 13, 0))
 
@@ -293,6 +295,32 @@ class ReadinessTests(IsolatedTestCase):
         home = os.path.expanduser("~")
         if str(self.tmp).startswith(home):
             self.assertNotIn(home + os.sep, result["configDir"])
+
+    def test_status_checkout_version_differs_from_package_and_initialize_versions(self):
+        revision = "a1b2c3d"
+        development_version = f"{__version__}.dev4+g{revision}"
+        with (
+            mock.patch.object(tools, "_git_revision", return_value=revision),
+            mock.patch.object(tools, "_git_version", return_value=development_version),
+            mock.patch.object(cli, "git_revision", return_value=revision),
+            mock.patch("sys.stdout", new_callable=io.StringIO) as output,
+        ):
+            self.assertEqual(cli.main(["--version"]), 0)
+            cli_version = output.getvalue().strip()
+            status, error = tools.call_tool("agiw_status", {})
+            initialized = rpc.handle(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "initialize",
+                    "params": {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {}},
+                }
+            )
+        self.assertFalse(error, status)
+        self.assertEqual(status["server"]["version"], development_version)
+        self.assertEqual(status["server"]["revision"], revision)
+        self.assertEqual(cli_version, f"agiw-mcp {__version__} ({revision})")
+        self.assertEqual(initialized["result"]["serverInfo"]["version"], __version__)
 
     def test_status_revision_is_null_when_git_metadata_is_unavailable(self):
         with mock.patch.object(tools, "_git_revision", return_value=None):
