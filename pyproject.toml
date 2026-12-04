@@ -20,7 +20,8 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/louiscalata/agiw-mcp"
+Homepage = "https://fortheloveof.studio/code/agiw-mcp/"
+Repository = "https://github.com/louiscalata/agiw-mcp"
 Issues = "https://github.com/louiscalata/agiw-mcp/issues"
 
 [project.scripts]

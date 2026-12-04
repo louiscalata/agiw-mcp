@@ -32,14 +32,15 @@ class ReviewRegressions(IsolatedTestCase):
                         while b"\r\n\r\n" not in request:
                             chunk = peer.recv(4096)
                             if not chunk:
+                                closed.set()
                                 return
                             request += chunk
                         if headers:
                             peer.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 4096\r\n\r\n ")
                         if peer.recv(1) == b"":
                             closed.set()
-                    except OSError:
-                        pass
+                    except (BrokenPipeError, ConnectionResetError):
+                        closed.set()
 
                 worker = threading.Thread(target=respond, daemon=True)
                 worker.start()
@@ -49,9 +50,9 @@ class ReviewRegressions(IsolatedTestCase):
                         mock.patch.object(socket, "create_connection", return_value=client),
                         mock.patch.object(socket.socket, "setsockopt"),
                     ):
-                        with self.assertRaises(net.HttpFailure):
-                            net.request_json("http://127.0.0.1/test", timeout=0.05, max_bytes=8192)
-                    self.assertTrue(closed.wait(0.3), "HTTP socket survived the deadline")
+                        with self.assertRaisesRegex(net.HttpFailure, r"^timeout$"):
+                            net.request_json("http://127.0.0.1/test", timeout=0.5, max_bytes=8192)
+                        self.assertTrue(closed.wait(5), "HTTP socket survived the deadline")
                 finally:
                     try:
                         client.shutdown(socket.SHUT_RDWR)

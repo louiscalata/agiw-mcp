@@ -10,6 +10,13 @@ until a new release is assigned. Entries under Unreleased are not a new release.
 
 - Report the short Git revision in `agiw_status` and `agiw-mcp status`, and append it to `agiw-mcp --version`, when run from a Git checkout. Commands remain usable without Git metadata; status reports a null revision and `--version` prints only the package version.
 - Add `agiw-mcp config show`, `path` and `set` for viewing effective configuration, finding `config.json`, and safely editing the four supported model and loopback URL settings. Security-sensitive keys remain manual-only.
+- Add `--help`, `-h` and `help` for commands, the configuration file location and environment overrides, and `readiness --all` to report every check (#124).
+- Accept JSON-RPC batches over stdio after negotiating `2025-03-26` and honor cancellation of pending batch members (#93, #94).
+
+### Changed
+
+- Update the vendored Nisi bundle from v0.3.2 to v0.3.3 (#139).
+- Report a checkout-specific development version in `agiw_status` for untagged commits ahead of the tags when Git metadata is available (#142).
 
 ## [0.2.0] - 2026-11-19
 

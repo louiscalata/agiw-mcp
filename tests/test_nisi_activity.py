@@ -616,11 +616,14 @@ class RealNodeTests(IsolatedTestCase):
 
 
 class DocumentationTests(unittest.TestCase):
-    def text(self, name):
+    def raw_text(self, name):
         path = ROOT / name
         if not path.is_file():
             self.skipTest(f"{name} is not in an sdist")
-        return " ".join(path.read_text(encoding="utf-8").split())
+        return path.read_text(encoding="utf-8")
+
+    def text(self, name):
+        return " ".join(self.raw_text(name).split())
 
     def test_security_md_documents_the_opt_in_record(self):
         text = self.text("SECURITY.md")
@@ -637,11 +640,11 @@ class DocumentationTests(unittest.TestCase):
         self.assertIn("`nisi_activity_log` (default false)", text)
         self.assertIn("nisi-activity.jsonl", text)
 
-    def test_changelog_has_an_unreleased_line(self):
-        text = self.text("CHANGELOG.md")
-        unreleased = text.split("## [Unreleased]", 1)[1].split("\n## [", 1)[0]
-        self.assertIn("nisi_activity_log", unreleased)
-        self.assertIn("nisi-activity.jsonl", unreleased)
+    def test_changelog_documents_the_record_in_v0_2_0(self):
+        text = self.raw_text("CHANGELOG.md")
+        release = text.split("\n## [0.2.0]", 1)[1].split("\n## [", 1)[0]
+        self.assertIn("nisi_activity_log", release)
+        self.assertIn("nisi-activity.jsonl", release)
 
     def test_the_docs_do_not_claim_a_way_to_read_it(self):
         # The design adds no tool and no CLI command for reading the record.
