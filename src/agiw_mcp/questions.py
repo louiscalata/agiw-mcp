@@ -21,7 +21,10 @@ QUESTIONS = {
     "pre": {
         "harm_if_wrong": {
             "type": "score",
-            "instructions": "If the work described in `task` went wrong, how much harm could it do to running systems or shared data?",
+            "instructions": (
+                "If the work described in `task` went wrong, how much harm could it do to running systems or shared "
+                "data?"
+            ),
             "criteria": _HARM_LEVELS,
         },
         "blocked": {
@@ -34,12 +37,17 @@ QUESTIONS = {
         },
         "underspecified": {
             "type": "noul",
-            "instructions": "Is `task` missing scope, inputs or acceptance criteria that the person doing the work would need?",
+            "instructions": (
+                "Is `task` missing scope, inputs or acceptance criteria that the person doing the work would need?"
+            ),
             "criteria": {"true": "Important details are missing.", "false": "It is specific enough to start."},
         },
         "repeat_or_disturb": {
             "type": "noul",
-            "instructions": "Could following `task` repeat an irreversible action, or start, stop or otherwise disturb something that should be left alone?",
+            "instructions": (
+                "Could following `task` repeat an irreversible action, or start, stop or otherwise disturb something "
+                "that should be left alone?"
+            ),
             "criteria": {
                 "true": "A repeated irreversible action or an unwanted disturbance is plausible.",
                 "false": "No such action, or it is guarded against.",
@@ -47,7 +55,10 @@ QUESTIONS = {
         },
         "relies_on_reports": {
             "type": "noul",
-            "instructions": "Would someone following `task` rely on earlier reports, logs or reviews instead of re-checking the actual files, tests or system state?",
+            "instructions": (
+                "Would someone following `task` rely on earlier reports, logs or reviews instead of re-checking the "
+                "actual files, tests or system state?"
+            ),
             "criteria": {
                 "true": "It invites relying on reported claims.",
                 "false": "It requires re-checking the real artifacts.",
@@ -65,7 +76,10 @@ QUESTIONS = {
         },
         "unbacked_claims": {
             "type": "noul",
-            "instructions": "Does `report` claim important results (tests pass, bug fixed, safe, no regressions) without pointing to evidence a reader could check?",
+            "instructions": (
+                "Does `report` claim important results (tests pass, bug fixed, safe, no regressions) without pointing "
+                "to evidence a reader could check?"
+            ),
             "criteria": {
                 "true": "Important claims lack checkable evidence.",
                 "false": "Claims point to checkable evidence.",
@@ -73,12 +87,18 @@ QUESTIONS = {
         },
         "harm_if_acted_on": {
             "type": "score",
-            "instructions": "If someone acted on the conclusions of `report`, how much harm could that action do to running systems or shared data?",
+            "instructions": (
+                "If someone acted on the conclusions of `report`, how much harm could that action do to running "
+                "systems or shared data?"
+            ),
             "criteria": _HARM_LEVELS,
         },
         "misclassified": {
             "type": "noul",
-            "instructions": "Does `report` treat something as a blocking code defect when a documentation or procedure note would handle it safely, or the reverse?",
+            "instructions": (
+                "Does `report` treat something as a blocking code defect when a documentation or procedure note would "
+                "handle it safely, or the reverse?"
+            ),
             "criteria": {
                 "true": "A classification (code defect versus procedure note) looks wrong.",
                 "false": "The classifications look right.",
