@@ -12,12 +12,11 @@ from __future__ import annotations
 from collections import deque
 import json
 import queue
-import threading
 import sys
+import threading
 from typing import BinaryIO
 
-from . import SERVER_NAME, __version__
-from . import nisi
+from . import SERVER_NAME, __version__, nisi
 from .jsonutil import reject_nonfinite, unique_object_pairs
 from .tools import TOOL_NAMES, TOOLS, call_tool
 

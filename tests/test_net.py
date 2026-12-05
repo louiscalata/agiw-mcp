@@ -6,9 +6,9 @@ import socket
 import threading
 import time
 import unittest
+from unittest import mock
 import urllib.error
 import urllib.request
-from unittest import mock
 
 from support import FakeServer, IsolatedTestCase
 

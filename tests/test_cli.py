@@ -8,9 +8,10 @@ import subprocess
 import sys
 from unittest import mock
 
-from support import IsolatedTestCase, ROOT, subprocess_env
+from support import ROOT, IsolatedTestCase, subprocess_env
 
-from agiw_mcp import __main__ as cli, __version__, consent, readiness, tools
+from agiw_mcp import __main__ as cli
+from agiw_mcp import __version__, consent, readiness, tools
 
 
 class CliTests(IsolatedTestCase):

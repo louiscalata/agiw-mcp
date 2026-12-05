@@ -15,8 +15,8 @@ import json
 import socket
 import threading
 import urllib.error
-import urllib.request
 from urllib.parse import urlsplit
+import urllib.request
 
 from .config import test_mode
 from .jsonutil import reject_nonfinite, unique_object_pairs

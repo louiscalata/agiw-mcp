@@ -100,6 +100,5 @@ A `# noqa: CODE` always carries a reason: `# noqa: BLE001 - thread boundary, log
 | ignored everywhere | `N818`: five existing exception classes (`KeyUnavailable`, `NetworkRefused`, `HttpFailure`, `_FrameTooLarge`, `NetworkBlocked`) are imported across modules and tests. New exception classes still end in `Error`. |
 | isort | `force-sort-within-sections = true`, `known-first-party = ["agiw_mcp"]` |
 | per-file ignores | `src/agiw_mcp/questions.py` E501 (consent disclosure text, hashed at runtime by `consent.disclosure_sha256`); `src/agiw_mcp/__main__.py` and `scripts/*.py` T20 (they print by design); `tests/support.py` N815 (`do_GET`/`do_POST` handler aliases) |
-| baseline | I001 is ignored in the 10 files listed in `pyproject.toml` whose imports are not sorted yet. Sorting reorders the AST, so it lands as its own change, and each file leaves the list when it is sorted. New files are checked. |
 | complexity exceptions | five functions carry `# noqa: C901 - <reason>`: `rpc.handle`, `rpc.serve`, `nisi.validate_request`, `nisi._bounded_run`, `config._validate` |
 | excluded paths | `src/agiw_mcp/vendor` (pinned Nisi bundle, hashed file by file in `vendor/nisi/manifest.json`) |
