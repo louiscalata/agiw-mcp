@@ -12,7 +12,9 @@ import unittest
 from unittest import mock
 
 from support import IsolatedTestCase, node_available, runner_result
-from agiw_mcp import __main__ as cli, config, consent, jev, net, nisi, readiness, tickets, tools
+
+from agiw_mcp import __main__ as cli
+from agiw_mcp import config, consent, jev, net, nisi, readiness, tickets, tools
 from agiw_mcp.errors import ToolError
 
 
@@ -341,6 +343,7 @@ class LifecycleRegressions(IsolatedTestCase):
     def test_termination_cleans_runner_directory_and_ticket(self):
         import signal
         import time
+
         from support import subprocess_env
 
         child = "import os, pathlib, time; pathlib.Path('child-pid').write_text(str(os.getpid())); time.sleep(60)"
@@ -456,6 +459,7 @@ class CancellationRegressions(IsolatedTestCase):
 
     def exercise_pending(self, boundary, stop):
         import queue
+
         from agiw_mcp import rpc
 
         class InputQueue(queue.Queue):
@@ -544,6 +548,7 @@ class CancellationRegressions(IsolatedTestCase):
 
     def exercise_stream(self, cancel):
         import queue
+
         from agiw_mcp import rpc
 
         entered = threading.Event()

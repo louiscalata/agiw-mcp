@@ -13,10 +13,10 @@ model and endpoint pin.
 from __future__ import annotations
 
 import hashlib
+from pathlib import Path
 import re
 import subprocess
 import sys
-from pathlib import Path
 
 from agiw_mcp.config import DEFAULT_JEV_MODEL
 from agiw_mcp.consent import JEV_ENDPOINT
