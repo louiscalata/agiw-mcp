@@ -84,8 +84,6 @@ force-sort-within-sections = true
 known-first-party = ["agiw_mcp"]
 
 [tool.ruff.lint.per-file-ignores]
-# The consent disclosure is hashed at runtime (consent.disclosure_sha256); its text is not rewrapped.
-"src/agiw_mcp/questions.py" = ["E501"]
 # CLI entry point and scripts print by design.
 "src/agiw_mcp/__main__.py" = ["T20"]
 "scripts/*.py" = ["T20"]

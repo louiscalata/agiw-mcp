@@ -98,8 +98,7 @@ contributors and default `GITHUB_TOKEN` to read-only.
 - Keep runtime dependencies empty. Tests stay on loopback fakes.
 - Python style is [docs/python-style.md](docs/python-style.md). `ruff format`
   owns layout; the rule set, line length 120, target `py310`, and the
-  per-file ignores are in `pyproject.toml`. `src/agiw_mcp/questions.py`
-  ignores `E501` because that text is part of the consent disclosure.
+  per-file ignores are in `pyproject.toml`.
 - Use US spellings in documentation.
 - A `ToolError` is an MCP result with `isError`, not a JSON-RPC protocol
   error. Unknown `config.json` keys are refused. A model URL must be
