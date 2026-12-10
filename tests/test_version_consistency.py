@@ -36,7 +36,7 @@ DOCUMENTS = (
     "roadmap.md",
     "CHANGELOG.md",
     "docs/release-notes/next.md",
-    "docs/release-notes/v0.2.0.md",
+    "docs/release-notes/v0.3.0.md",
 )
 
 

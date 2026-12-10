@@ -5,6 +5,7 @@ Guidance for coding agents using this repository. Start with
 [SECURITY.md](SECURITY.md). History and attribution:
 [CHANGELOG.md](CHANGELOG.md), [PROVENANCE.md](PROVENANCE.md),
 [docs/release-notes/v0.2.0.md](docs/release-notes/v0.2.0.md),
+[docs/release-notes/v0.3.0.md](docs/release-notes/v0.3.0.md),
 [docs/release-notes/next.md](docs/release-notes/next.md).
 
 ## Overview
@@ -16,7 +17,7 @@ the caller supplies. The six tools are `agiw_readiness`, `agiw_status`,
 `agiw_consent`, `agiw_jev_pre`, `agiw_jev_post`, and `agiw_nisi_run`. Python
 3.10 or newer, standard library only. Node.js 22 or newer is required for a
 real Nisi run. Apache-2.0. Maintained by Louis Calata. The latest published tag and
-current main both report version `0.2.0`.
+current main both keep package version `0.3.0`.
 
 ## Ethos
 
@@ -104,13 +105,13 @@ contributors and default `GITHUB_TOKEN` to read-only.
 - A `ToolError` is an MCP result with `isError`, not a JSON-RPC protocol
   error. Unknown `config.json` keys are refused. A model URL must be
   loopback HTTP: `http://127.0.0.1...` or `http://[::1]...`.
-- Leave `pyproject.toml` and `src/agiw_mcp/__init__.py` at version `0.2.0`
+- Leave `pyproject.toml` and `src/agiw_mcp/__init__.py` at version `0.3.0`
   until a new release is assigned. That string does not name later commits.
 
 ## Hard rules
 
 - Do not create a git tag, a GitHub release, or a PyPI publication unless
-  Louis has said yes for that release. Do not bump the version past `0.2.0`
+  Louis has said yes for that release. Do not bump the version past `0.3.0`
   unless the maintainer assigns a release.
 - This repository is not published to npm or PyPI. Direct users to the GitHub
   repository; check registry ownership before recommending a matching package.

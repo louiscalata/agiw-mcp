@@ -1,6 +1,6 @@
 # Next release notes
 
-These historical notes cover selected pull requests through #21 after tag `v0.1.0` (`f69630a`). They are not a complete list of changes on current main. See [CHANGELOG.md](../../CHANGELOG.md) for the changelog and [v0.2.0.md](v0.2.0.md) for the `v0.2.0` release notes. The package version remains `0.2.0`.
+These historical notes cover selected pull requests through #21 after tag `v0.1.0`. They are not a complete list of changes on current main. See [CHANGELOG.md](../../CHANGELOG.md) for the changelog and [v0.2.0.md](v0.2.0.md) and [v0.3.0.md](v0.3.0.md) for the release notes. The package reports `0.3.0`.
 
 - #1 keeps `SystemRoot`, `SYSTEMDRIVE`, and `WINDIR` in the Windows environment used to probe Node.
 - #2 brings the Mac working copy of config, keys, readiness, and Nisi response handling into this repo, with more tests.
