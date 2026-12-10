@@ -1,22 +1,55 @@
 # Changelog
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-The latest published tag is `v0.2.0`. Later commits on main stay version `0.2.0`
+The latest published tag is `v0.3.0`. Later commits on main stay version `0.3.0`
 until a new release is assigned. Entries under Unreleased are not a new release.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
 ### Added
 
-- Report the short Git revision in `agiw_status` and `agiw-mcp status`, and append it to `agiw-mcp --version`, when run from a Git checkout. Commands remain usable without Git metadata; status reports a null revision and `--version` prints only the package version.
-- Add `agiw-mcp config show`, `path` and `set` for viewing effective configuration, finding `config.json`, and safely editing the four supported model and loopback URL settings. Security-sensitive keys remain manual-only.
+- Report the short Git revision in `agiw_status` and `agiw-mcp status`, and append it to `agiw-mcp --version`, when run from a Git checkout. Commands remain usable without Git metadata; status reports a null revision and `--version` prints only the package version (#128).
+- Add `agiw-mcp config show`, `path` and `set` for viewing effective configuration, finding `config.json`, and safely editing the four supported model and loopback URL settings. Security-sensitive keys remain manual-only (#125).
 - Add `--help`, `-h` and `help` for commands, the configuration file location and environment overrides, and `readiness --all` to report every check (#124).
 - Accept JSON-RPC batches over stdio after negotiating `2025-03-26` and honor cancellation of pending batch members (#93, #94).
+- Add bounded fuzz coverage for input boundaries (#114) and a smoke test of modern MCP routing after installation (#84).
 
 ### Changed
 
-- Update the vendored Nisi bundle from v0.3.2 to v0.3.3 (#139).
+- Update the vendored Nisi bundle from v0.3.2 to v0.3.3 (#139, #115).
 - Report a checkout-specific development version in `agiw_status` for untagged commits ahead of the tags when Git metadata is available (#142).
+- Require successful Nisi runner finalization before accepting a result (#85), and require complete runner stdout before accepting a Nisi report (#100).
+- Reject non-string outcomes in Nisi runner reports (#117) and invalid Unicode in Nisi output (#122).
+- Align Nisi input and sandbox path checks (#134) and hash the transmitted Jev request body (#132).
+- Return stdio errors without duplicate diagnostics (#90), share request dispatch across MCP protocol versions (#91), and echo valid request IDs for an invalid JSON-RPC version (#92).
+- Reject duplicate JSON names in consent records (#103), read one record for MCP consent status (#99), and share strict JSON decode hooks (#104).
+- Small internal cleanups with no intended behavior change (#89, #105-#112).
+
+### Fixed
+
+- Serialize Jev activity log rotation (#87) and guard Jev activity log paths (#88).
+- Recover activity JSONL tails after interrupted writes (#121).
+- Close HTTP error responses in the owning worker and keep socket cleanup and worker accounting consistent (#97, #98).
+- Handle invalid local model response statuses (#138).
+- Handle consent CLI errors cleanly (#135).
+- Ignore malformed model IDs and validate environment keys in readiness probes (#133, #136).
+- Prevent blocking on FIFO ticket identity keys (#131).
+
+### Documentation
+
+- Document the recommended security review, the Windows contention coverage, the OPOS license direction, and the package registry status (#88, #87, #130, #141).
+- Clarify the README release notes and roadmap status, the protocol roadmap status, and the prose review status record (#127, #129, #126).
+- Shorten the README first-run install (#83), polish the GitHub front page (#140), and tighten prose across the project documents (#118).
+- Align `NOTICE`, the roadmap and `SECURITY.md` with Nisi v0.3.3 and cleanup behavior (#144), and polish docs, config errors and sdist tests (#147).
+- Drop work-log files and generalize the scrub checker (#143).
+
+### Continuous integration
+
+- Treat Python warnings and uncaught unittest errors as failures across the CI test jobs (#95, #96, #102).
+- Fail fast on an unsupported test Python (#119) and add modern RPC validation coverage (#123).
+- Run pull request checks on GitHub-hosted runners only, run the self-hosted jobs only for pushes to upstream `main`, and make tests umask- and Python 3.12-proof (#137, #145, #146).
 
 ## [0.2.0] - 2026-11-19
 
@@ -51,7 +84,7 @@ until a new release is assigned. Entries under Unreleased are not a new release.
 
 - Correct the README and SECURITY limitations found by a public review: separate author and reviewer model servers, `reasoning_effort` omitted unless set, valid empty configuration, the tagged README's consent limit, and Windows CI coverage in CONTRIBUTING. The roadmap now lists release and validation work instead of session history. (#41)
 - SECURITY.md maps selected MCP security practices to this stdio server and preserves the same-user consent limit.
-- `docs/release-notes/next.md` preserves historical review notes through pull request #21; it is not a complete account of current main. The package version remains `0.2.0`.
+- `docs/release-notes/next.md` preserves historical review notes through pull request #21; it is not a complete account of current main. The package version at the `v0.2.0` release was `0.2.0`.
 - `docs/release-notes/v0.2.0.md` is the release notes for `v0.2.0`, covering changes from tag `v0.1.0` (`f69630a`) through commit `c6fc38a`, including the updates after `c14a0dd`.
 - `docs/three-machine-readiness.md` records how to confirm the package still works with AGIW Suite and Nisi on the M5, the Windows PC, and Monterey. (#78)
 - The `suite-compat` check compares LICENSE text after CRLF normalization, so a Windows checkout that converts line endings still matches. (#79)

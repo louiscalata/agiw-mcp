@@ -9,28 +9,26 @@ AGIW MCP is a local [Model Context Protocol](https://modelcontextprotocol.io) se
 Install with Python 3.10+ using `uv` or `pipx`, then check the installation:
 
 ```bash
-uv tool install "git+https://github.com/louiscalata/agiw-mcp@v0.2.0"
+uv tool install "git+https://github.com/louiscalata/agiw-mcp@v0.3.0"
 agiw-mcp --version
 agiw-mcp status
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [LICENSE](LICENSE).
 
-**Status:** v0.2.0 is the latest release. This README describes current main. [Quick start](#quick-start) lists the differences from v0.2.0. Requires Python 3.10+; Node.js 22+ is needed for a Nisi run. CI runs on macOS, Linux, and Windows. Apache-2.0; not published to PyPI. [Website](https://fortheloveof.studio/code/agiw-mcp/) · [Latest release](https://github.com/louiscalata/agiw-mcp/releases/tag/v0.2.0).
+**Status:** v0.3.0 is the latest release. Requires Python 3.10+; Node.js 22+ is needed for a Nisi run. CI runs on macOS, Linux, and Windows. Apache-2.0; not published to PyPI. [Website](https://fortheloveof.studio/code/agiw-mcp/) · [Latest release](https://github.com/louiscalata/agiw-mcp/releases/tag/v0.3.0).
 
-Changes since `v0.2.0` are summarized in [CHANGELOG.md](CHANGELOG.md). For changes in `v0.2.0`, see the [release notes](docs/release-notes/v0.2.0.md).
+See [CHANGELOG.md](CHANGELOG.md) for changes. Release notes: [v0.3.0](docs/release-notes/v0.3.0.md), [v0.2.0](docs/release-notes/v0.2.0.md).
 
 ## Quick start
 
-Install the `v0.2.0` GitHub release with one command, using [uv](https://docs.astral.sh/uv/) or pipx:
+Install the `v0.3.0` GitHub release with one command, using [uv](https://docs.astral.sh/uv/) or pipx:
 
 ```bash
-uv tool install "git+https://github.com/louiscalata/agiw-mcp@v0.2.0"
+uv tool install "git+https://github.com/louiscalata/agiw-mcp@v0.3.0"
 # or
-pipx install "git+https://github.com/louiscalata/agiw-mcp@v0.2.0"
+pipx install "git+https://github.com/louiscalata/agiw-mcp@v0.3.0"
 ```
-
-This README describes current main. The v0.2.0 release bundles Nisi v0.3.2 (`nisi.version` in `agiw-mcp status`). The release lacks `--help`, `readiness --all`, `config show|path|set`, Git revisions in `--version` and `status`, and JSON-RPC batches for `2025-03-26`. These are on main (install `@main`, see Other ways to install below) and are listed under [Unreleased](CHANGELOG.md#unreleased) in the changelog.
 
 Then check it:
 
@@ -39,14 +37,14 @@ agiw-mcp --version
 agiw-mcp status
 ```
 
-`agiw-mcp --version` prints `agiw-mcp 0.2.0`. `agiw-mcp status` prints the full status JSON (versions, configuration and which prerequisites pass); the `agiw_status` tool returns the same report over MCP. On main, `--version` appends the short Git revision in parentheses and status includes it when Git metadata is available. Installed distributions of main without Git metadata report a null status revision and omit it from `--version`.
+`agiw-mcp --version` prints `agiw-mcp 0.3.0`. `agiw-mcp status` prints the full status JSON (versions, configuration and which prerequisites pass); the `agiw_status` tool returns the same report over MCP. `--version` appends the short Git revision in parentheses and status includes it when Git metadata is available. Installed distributions without Git metadata report a null status revision and omit it from `--version`.
 
 Other ways to install:
 
-- Try it without installing: `uvx --from "git+https://github.com/louiscalata/agiw-mcp@v0.2.0" agiw-mcp --version`.
-- Follow the default branch: drop `@v0.2.0`, or use `@main`. The package version stays `0.2.0` until a release is assigned; the Git revision identifies the source commit when metadata is available.
+- Try it without installing: `uvx --from "git+https://github.com/louiscalata/agiw-mcp@v0.3.0" agiw-mcp --version`.
+- Follow the default branch: drop `@v0.3.0`, or use `@main`. The Git revision identifies the source commit when metadata is available.
 - From a clone: `git clone https://github.com/louiscalata/agiw-mcp.git`, then `pipx install .` or `uv tool install .` inside it.
-- The earlier `v0.1.0` tag (`f69630a`) does not include later commits; its version string is `0.1.0`.
+- The earlier `v0.1.0` tag does not include later commits; its version string is `0.1.0`.
 
 With no model ids configured, readiness exits 1 and does not start a server. It stops at the first failed check.
 
@@ -54,15 +52,15 @@ With no model ids configured, readiness exits 1 and does not start a server. It 
 agiw-mcp readiness
 ```
 
-On main, add `--all` to report every check in one run, and run `agiw-mcp --help` for the commands, the configuration file location and the environment overrides.
+Add `--all` to report every check in one run, and run `agiw-mcp --help` for the commands, the configuration file location and the environment overrides.
 
 The JSON has `"status": "NOT_READY"` and `"missing": {"id": "models", ...}`. With Node 22 on `PATH` and no model ids, that is the first failed check. `READY` also needs two different model IDs. By default, both must appear in `GET <model_base_url>/models`. If `reviewer_base_url` is set, the author must appear in the author server's list and the reviewer in the reviewer server's list. See [Configuration file and environment variables](#configuration-file-and-environment-variables).
 
-With no arguments, `agiw-mcp` speaks MCP on stdin and stdout. An initialize request for protocol `2025-03-26`, then `tools/list`, returned server `agiw-mcp` `0.2.0` and these tools: `agiw_readiness`, `agiw_status`, `agiw_consent`, `agiw_jev_pre`, `agiw_jev_post`, `agiw_nisi_run`. On main, the human-readable `status` command also reports the short Git revision when run from a checkout.
+With no arguments, `agiw-mcp` speaks MCP on stdin and stdout. An initialize request for protocol `2025-03-26`, then `tools/list`, returned server `agiw-mcp` `0.3.0` and these tools: `agiw_readiness`, `agiw_status`, `agiw_consent`, `agiw_jev_pre`, `agiw_jev_post`, `agiw_nisi_run`. The human-readable `status` command also reports the short Git revision when run from a checkout.
 
 The legacy `initialize` handshake accepts `2025-11-25`, `2025-06-18`, `2025-03-26`, and `2024-11-05`.
 
-On main, after negotiating `2025-03-26`, the stdio server accepts [JSON-RPC batches](https://modelcontextprotocol.io/specification/2025-03-26/basic#batching). Each admitted batch finishes with one response array when any members have replies. Valid notifications produce no reply. Send `initialize` as a separate message. Other versions use single-message framing. Before dispatch, the server reserves room for per-member errors within its 16 MiB response limit. If that reservation exceeds the limit, it returns a resource error for the batch.
+After negotiating `2025-03-26`, the stdio server accepts [JSON-RPC batches](https://modelcontextprotocol.io/specification/2025-03-26/basic#batching). Each admitted batch finishes with one response array when any members have replies. Valid notifications produce no reply. Send `initialize` as a separate message. Other versions use single-message framing. Before dispatch, the server reserves room for per-member errors within its 16 MiB response limit. If that reservation exceeds the limit, it returns a resource error for the batch.
 
 The server is dual-era. A request whose `params._meta` carries the `io.modelcontextprotocol/protocolVersion` key is answered as protocol `2026-07-28` without an `initialize` first: `server/discover`, `tools/list` and `tools/call` add `resultType`, the cache hints `ttlMs` and `cacheScope` where the revision requires them, and `_meta` server identity. A request with that key must name `2026-07-28` and carry an `io.modelcontextprotocol/clientCapabilities` object. `initialize` itself is always legacy, and a request without that key, including one that carries other `io.modelcontextprotocol/` keys such as `related-task`, is answered exactly as before.
 
@@ -104,12 +102,12 @@ a valid progress token, MCP stdout frames remain unchanged.
 - The six tools above, on Python 3.10+. CI runs the tests on macOS and Linux with Python 3.10, 3.12, 3.13 and 3.14 on Node 22, plus Python 3.13 on Node 24. Linux also tests Python 3.11 on Node 22. Windows CI runs Python 3.12 and Node 22, and skips the ticket-admission tests.
 - Dual-era MCP. Requests whose `params._meta` carries the `io.modelcontextprotocol/protocolVersion` key are answered statelessly as protocol `2026-07-28`. Legacy single-message requests retain their response format.
 - An optional `check_python` interpreter for Nisi's Python syntax check.
-- Main bundles Nisi v0.3.3 and the v0.2.0 release bundles Nisi v0.3.2. The bundle is checked against its manifest before a run. The same v0.3.3 bytes are in [AGIW Suite](https://github.com/louiscalata/agiw-suite) main. Suite does not launch this server. Both use Jev model `jev-1.14.0` and `https://api.typesafe.ai/v1/systemone`. Suite's command-line package allows Python 3.9; this server does not.
+- This release bundles Nisi v0.3.3. The bundle is checked against its manifest before a run. The same v0.3.3 bytes are in [AGIW Suite](https://github.com/louiscalata/agiw-suite) `main`. Suite does not launch this server. Both use Jev model `jev-1.14.0` and `https://api.typesafe.ai/v1/systemone`. Suite's command-line package allows Python 3.9; this server does not.
 - No telemetry. The Jev activity log stores hashes, sizes and outcome codes, not your text. An optional, default-off record of Nisi runs (`nisi_activity_log`) stores hashes, codes, time and counts.
 
 **Does not, yet**
 
-- PyPI. Install from git or from a checkout. The `v0.2.0` tag is a GitHub release.
+- PyPI. Install from git or from a checkout. The `v0.3.0` tag is a GitHub release.
 - Ticket admission on Windows. CI runs the other unit tests there. Admission is still refused (`TICKET_UNSUPPORTED_PLATFORM`) before the ticket directory is touched. Runs without a ticket still work there unless `require_ticket` is true.
 - Readiness does not download models, start LM Studio, or open an MCP client. Claude Desktop, Cursor, Claude Code, Factory and OpenCode are not launched by these tests.
 - OpenCode defaults to the `legacy` handshake, through protocol `2025-11-25`. The installed-package smoke checks modern discovery and tool listing over stdio without `initialize`. It does not launch OpenCode or any other MCP client.
@@ -169,7 +167,7 @@ Other keys: `reviewer_base_url` (optional, same loopback rule; otherwise the rev
 
 `nisi_activity_log: true` turns on `nisi-activity.jsonl` in the config directory: it attempts to append one line for each `agiw_nisi_run` call that passes input validation, with the time, the outcome (the report outcome or the refusal code), the input and candidate fingerprints (or null), the repair count (or null), the sandbox label (or null), whether a ticket was used, the Nisi version and the elapsed milliseconds. It never holds task text, file contents, paths, ticket ids or owners, model ids, endpoints or keys. It is off by default, is read only from `config.json` (no environment variable, no tool argument), is created with mode 0600 on macOS and Linux, refuses a symlinked config directory or a symlinked, hard-linked or non-regular log, and is rotated to `nisi-activity.jsonl.1` above 1 MiB. Existing directory permissions are preserved. Rotation and append share a bounded exclusive lock (`flock` on macOS and Linux, so a killed writer does not block later records); contention, a write failure, or the `nisi-activity.jsonl.damaged` marker left by a failed rollback skips the record without failing the run and prints one fixed line to stderr. Delete the marker after inspecting the log to resume. Invalid repair counts and sandbox labels are recorded as null. The current log and one previous log are retained; an ordinary later rotation replaces the older backup. See the lock recovery and platform limits in SECURITY.md. Nothing in this server reads it back or shows it. The input fingerprint is a hash over the request, so someone who can read the file and guess the exact inputs can confirm the guess. See [SECURITY.md](SECURITY.md#local-records). A build from before this key existed refuses a `config.json` that contains it (`CONFIG_INVALID`); remove the key before going back to such a build.
 
-On main, use `agiw-mcp config show` to print the effective configuration, including environment overrides, or `agiw-mcp config path` to print the config file location. `agiw-mcp config set KEY VALUE` edits only `author_model`, `reviewer_model`, `model_base_url`, and `reviewer_base_url`; use an empty value or `null` to unset either model ID or the reviewer URL. Security settings and other keys must be edited directly in `config.json`.
+Use `agiw-mcp config show` to print the effective configuration, including environment overrides, or `agiw-mcp config path` to print the config file location. `agiw-mcp config set KEY VALUE` edits only `author_model`, `reviewer_model`, `model_base_url`, and `reviewer_base_url`; use an empty value or `null` to unset either model ID or the reviewer URL. Security settings and other keys must be edited directly in `config.json`.
 
 Environment variables override the file: `AGIW_MCP_BASE_URL` (or `AGIW_MCP_MODEL_BASE_URL` when `AGIW_MCP_BASE_URL` is unset or empty), `AGIW_MCP_AUTHOR_MODEL`, `AGIW_MCP_REVIEWER_MODEL`, `AGIW_MCP_REVIEWER_BASE_URL`, `AGIW_MCP_REASONING_EFFORT`. The other keys have no environment variable. The default model URL is `http://127.0.0.1:1234/v1`.
 
