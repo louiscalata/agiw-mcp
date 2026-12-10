@@ -34,7 +34,7 @@ until a new release is assigned. Entries under Unreleased are not a new release.
 - Close HTTP error responses in the owning worker and keep socket cleanup and worker accounting consistent (#97, #98).
 - Handle invalid local model response statuses (#138).
 - Handle consent CLI errors cleanly (#135).
-- Ignore malformed model IDs and validate environment keys in readiness probes (#133, #136).
+- Ignore malformed model IDs and validate environment keys in readiness probes (#136, #133).
 - Prevent blocking on FIFO ticket identity keys (#131).
 
 ### Documentation
@@ -85,7 +85,7 @@ until a new release is assigned. Entries under Unreleased are not a new release.
 - Correct the README and SECURITY limitations found by a public review: separate author and reviewer model servers, `reasoning_effort` omitted unless set, valid empty configuration, the tagged README's consent limit, and Windows CI coverage in CONTRIBUTING. The roadmap now lists release and validation work instead of session history. (#41)
 - SECURITY.md maps selected MCP security practices to this stdio server and preserves the same-user consent limit.
 - `docs/release-notes/next.md` preserves historical review notes through pull request #21; it is not a complete account of current main. The package version at the `v0.2.0` release was `0.2.0`.
-- `docs/release-notes/v0.2.0.md` is the release notes for `v0.2.0`, covering changes from tag `v0.1.0` (`f69630a`) through commit `c6fc38a`, including the updates after `c14a0dd`.
+- `docs/release-notes/v0.2.0.md` is the release notes for `v0.2.0`, covering changes from tag `v0.1.0` through the `v0.2.0` release.
 - `docs/three-machine-readiness.md` records how to confirm the package still works with AGIW Suite and Nisi on the M5, the Windows PC, and Monterey. (#78)
 - The `suite-compat` check compares LICENSE text after CRLF normalization, so a Windows checkout that converts line endings still matches. (#79)
 - README client setup includes Claude Desktop (`claude_desktop_config.json`) and Cursor (`.cursor/mcp.json` and `~/.cursor/mcp.json`).

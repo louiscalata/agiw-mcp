@@ -17,7 +17,7 @@ the caller supplies. The six tools are `agiw_readiness`, `agiw_status`,
 `agiw_consent`, `agiw_jev_pre`, `agiw_jev_post`, and `agiw_nisi_run`. Python
 3.10 or newer, standard library only. Node.js 22 or newer is required for a
 real Nisi run. Apache-2.0. Maintained by Louis Calata. The latest published tag and
-current main both report version `0.3.0`.
+current main both keep package version `0.3.0`.
 
 ## Ethos
 

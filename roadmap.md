@@ -2,7 +2,7 @@
 
 The latest release is `v0.3.0`; see [CHANGELOG.md](CHANGELOG.md) and the
 [v0.3.0 release notes](docs/release-notes/v0.3.0.md). The package version
-remains `0.3.0` and `agiw-mcp --version` prints `agiw-mcp 0.3.0` until a new
+remains `0.3.0` and `agiw-mcp --version` prints `agiw-mcp 0.3.0` (plus the short revision from a checkout) until a new
 release is assigned.
 `agiw_status` reports a checkout-specific development version and revision
 for untagged commits when Git metadata is available.
