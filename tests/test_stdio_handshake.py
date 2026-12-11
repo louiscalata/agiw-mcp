@@ -5,7 +5,7 @@ import json
 import subprocess
 import sys
 
-from support import IsolatedTestCase, ROOT, subprocess_env
+from support import ROOT, IsolatedTestCase, subprocess_env
 
 from agiw_mcp import __version__
 

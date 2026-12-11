@@ -2,12 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 """Model calls use loopback node:http, not undici's 300s headers timeout."""
 
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import subprocess
 import sys
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import unittest
 
 from support import IsolatedTestCase, node_available, runner_result

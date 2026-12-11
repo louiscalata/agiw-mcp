@@ -91,15 +91,3 @@ known-first-party = ["agiw_mcp"]
 "scripts/*.py" = ["T20"]
 # do_GET/do_POST aliases on fake HTTP handlers mirror http.server names.
 "tests/support.py" = ["N815"]
-# Import-order baseline. Sorting imports reorders the AST, so it lands in its own reviewed change;
-# remove a file from this list when its imports are sorted. New files are checked.
-"scripts/suite_compat.py" = ["I001"]
-"src/agiw_mcp/net.py" = ["I001"]
-"src/agiw_mcp/rpc.py" = ["I001"]
-"tests/test_cli.py" = ["I001"]
-"tests/test_net.py" = ["I001"]
-"tests/test_nisi_http_timeout.py" = ["I001"]
-"tests/test_review_regressions.py" = ["I001"]
-"tests/test_rpc.py" = ["I001"]
-"tests/test_stale_locks.py" = ["I001"]
-"tests/test_stdio_handshake.py" = ["I001"]

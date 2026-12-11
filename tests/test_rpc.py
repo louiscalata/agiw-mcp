@@ -9,7 +9,7 @@ import threading
 import unittest
 from unittest import mock
 
-from support import IsolatedTestCase, ROOT, subprocess_env
+from support import ROOT, IsolatedTestCase, subprocess_env
 from test_rpc_progress import _EVENT, _session
 from test_support.rpc import INIT, exchange, frame, initialize
 
