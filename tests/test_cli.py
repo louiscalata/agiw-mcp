@@ -48,7 +48,7 @@ class CliTests(IsolatedTestCase):
                 subprocess.CompletedProcess([], 0, str(ROOT) + "\n", ""),
                 subprocess.CompletedProcess([], 0, "other_package/__init__.py\n", ""),
             ]
-            self.assertIsNone(cli.git_revision())
+            self.assertIsNone(_git.git_revision())
         self.assertEqual(run.call_count, 2)
 
     def test_git_revision_accepts_package_at_repository_root(self):
@@ -59,7 +59,7 @@ class CliTests(IsolatedTestCase):
                     subprocess.CompletedProcess([], 0, "__init__.py\n", ""),
                     subprocess.CompletedProcess([], 0, "a1b2c3d\n", ""),
                 ]
-                self.assertEqual(cli.git_revision(), "a1b2c3d")
+                self.assertEqual(_git.git_revision(), "a1b2c3d")
 
     def test_version_matches_pyproject_and_the_cli(self):
         text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")

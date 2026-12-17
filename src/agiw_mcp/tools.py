@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 from . import SERVER_NAME, __version__, consent, jev, keys, nisi, readiness, tickets
-from ._git import git_revision as _git_revision
+from ._git import git_revision
 from .config import Config, ConfigError, config_dir, config_file_path, display_path, load_config
 from .errors import ToolError
 
@@ -55,24 +55,15 @@ _TICKET = {
 }
 
 
-def _git_version() -> str:
+def _git_version(revision: str | None) -> str:
     """Return a checkout-specific version when Git metadata is available."""
-    revision = _git_revision()
     if revision is None:
         return __version__
     package_dir = Path(__file__).resolve().parent
     try:
-        root = subprocess.run(
-            ["git", "rev-parse", "--show-toplevel"],
-            cwd=package_dir,
-            capture_output=True,
-            check=True,
-            text=True,
-            timeout=2,
-        ).stdout.strip()
         count = subprocess.run(
             ["git", "rev-list", "--count", "HEAD", "--not", "--tags"],
-            cwd=root,
+            cwd=package_dir,
             capture_output=True,
             check=True,
             text=True,
@@ -80,7 +71,7 @@ def _git_version() -> str:
         ).stdout.strip()
         tagged = subprocess.run(
             ["git", "describe", "--tags", "--exact-match", "HEAD"],
-            cwd=root,
+            cwd=package_dir,
             capture_output=True,
             text=True,
             timeout=2,
@@ -301,8 +292,9 @@ def status_tool(args: dict) -> dict:
     except nisi.NisiError as exc:
         nisi_info = {"version": nisi.NISI_VERSION, "verified": False, "code": exc.code}
     checks = readiness.evaluate(stop_at_first=False)["checks"]
+    revision = git_revision()
     return {
-        "server": {"name": SERVER_NAME, "version": _git_version(), "revision": _git_revision()},
+        "server": {"name": SERVER_NAME, "version": _git_version(revision), "revision": revision},
         "python": {"version": platform.python_version(), "executable": display_path(sys.executable)},
         "checkPython": check_python,
         "platform": sys.platform,
