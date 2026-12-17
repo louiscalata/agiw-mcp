@@ -6,17 +6,7 @@
 
 AGIW MCP is a local [Model Context Protocol](https://modelcontextprotocol.io) server: a readiness check for this machine, optional consent-gated questions to TypeSafe's Jev model, and one Nisi run on file contents you supply.
 
-Install with Python 3.10+ using `uv` or `pipx`, then check the installation:
-
-```bash
-uv tool install "git+https://github.com/louiscalata/agiw-mcp@v0.3.0"
-agiw-mcp --version
-agiw-mcp status
-```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [LICENSE](LICENSE).
-
-**Status:** v0.3.0 is the latest release. Requires Python 3.10+; Node.js 22+ is needed for a Nisi run. CI runs on macOS, Linux, and Windows. Apache-2.0; not published to PyPI. [Website](https://fortheloveof.studio/code/agiw-mcp/) · [Latest release](https://github.com/louiscalata/agiw-mcp/releases/tag/v0.3.0).
+**Release:** [v0.3.0](https://github.com/louiscalata/agiw-mcp/releases/tag/v0.3.0). Requires Python 3.10+; Node.js 22+ is needed for a Nisi run. [Website](https://fortheloveof.studio/code/agiw-mcp/).
 
 See [CHANGELOG.md](CHANGELOG.md) for changes. Release notes: [v0.3.0](docs/release-notes/v0.3.0.md), [v0.2.0](docs/release-notes/v0.2.0.md).
 
@@ -37,7 +27,7 @@ agiw-mcp --version
 agiw-mcp status
 ```
 
-`agiw-mcp --version` prints `agiw-mcp 0.3.0`. `agiw-mcp status` prints the full status JSON (versions, configuration and which prerequisites pass); the `agiw_status` tool returns the same report over MCP. `--version` appends the short Git revision in parentheses and status includes it when Git metadata is available. Installed distributions without Git metadata report a null status revision and omit it from `--version`.
+`agiw-mcp --version` prints `agiw-mcp 0.3.0`. `agiw-mcp status` prints the full status JSON (versions, configuration and which prerequisites pass); the `agiw_status` tool returns the same report over MCP. `--version` appends the short Git revision in parentheses and status includes it when Git metadata is available. For untagged commits ahead of the tags, status also reports a development version. Installed distributions without Git metadata report a null status revision and omit it from `--version`.
 
 Other ways to install:
 
@@ -56,13 +46,13 @@ Add `--all` to report every check in one run, and run `agiw-mcp --help` for the 
 
 The JSON has `"status": "NOT_READY"` and `"missing": {"id": "models", ...}`. With Node 22 on `PATH` and no model ids, that is the first failed check. `READY` also needs two different model IDs. By default, both must appear in `GET <model_base_url>/models`. If `reviewer_base_url` is set, the author must appear in the author server's list and the reviewer in the reviewer server's list. See [Configuration file and environment variables](#configuration-file-and-environment-variables).
 
-With no arguments, `agiw-mcp` speaks MCP on stdin and stdout. An initialize request for protocol `2025-03-26`, then `tools/list`, returned server `agiw-mcp` `0.3.0` and these tools: `agiw_readiness`, `agiw_status`, `agiw_consent`, `agiw_jev_pre`, `agiw_jev_post`, `agiw_nisi_run`.
+With no arguments, `agiw-mcp` speaks MCP on stdin and stdout. After initialization, `tools/list` returns the six [tools](#tools).
 
 The legacy `initialize` handshake accepts `2025-11-25`, `2025-06-18`, `2025-03-26`, and `2024-11-05`.
 
 After negotiating `2025-03-26`, the stdio server accepts [JSON-RPC batches](https://modelcontextprotocol.io/specification/2025-03-26/basic#batching). Each admitted batch finishes with one response array when any members have replies. Valid notifications produce no reply. Send `initialize` as a separate message. Other versions use single-message framing. Before dispatch, the server reserves room for per-member errors within its 16 MiB response limit. If that reservation exceeds the limit, it returns a resource error for the batch.
 
-The server is dual-era. A request whose `params._meta` carries the `io.modelcontextprotocol/protocolVersion` key is answered as protocol `2026-07-28` without an `initialize` first: `server/discover`, `tools/list` and `tools/call` add `resultType`, the cache hints `ttlMs` and `cacheScope` where the revision requires them, and `_meta` server identity. A request with that key must name `2026-07-28` and carry an `io.modelcontextprotocol/clientCapabilities` object. `initialize` itself is always legacy, and a request without that key, including one that carries other `io.modelcontextprotocol/` keys such as `related-task`, is answered exactly as before.
+The server is dual-era. A request whose `params._meta` carries the `io.modelcontextprotocol/protocolVersion` key is answered as protocol `2026-07-28` without an `initialize` first: `server/discover`, `tools/list` and `tools/call` add `resultType`, the cache hints `ttlMs` and `cacheScope` where the revision requires them, and `_meta` server identity. A request with that key must name `2026-07-28` and carry an `io.modelcontextprotocol/clientCapabilities` object. `initialize` itself is always legacy, and a request without that key, including one that carries other `io.modelcontextprotocol/` keys such as `related-task`, uses legacy framing.
 
 Config files for Claude Desktop, Cursor, Claude Code, Factory and OpenCode are in [Client setup](#client-setup).
 
@@ -100,12 +90,10 @@ a valid progress token, MCP stdout frames remain unchanged.
 **Works**
 
 - The six tools above, on Python 3.10+. CI runs the tests on macOS and Linux with Python 3.10, 3.12, 3.13 and 3.14 on Node 22, plus Python 3.13 on Node 24. Linux also tests Python 3.11 on Node 22. Windows CI runs Python 3.12 and Node 22, and skips the ticket-admission tests.
-- Dual-era MCP. Requests whose `params._meta` carries the `io.modelcontextprotocol/protocolVersion` key are answered statelessly as protocol `2026-07-28`. Legacy single-message requests retain their response format.
-- An optional `check_python` interpreter for Nisi's Python syntax check.
 - This release bundles Nisi v0.3.3. The bundle is checked against its manifest before a run. The same v0.3.3 bytes are in [AGIW Suite](https://github.com/louiscalata/agiw-suite) `main`. Suite does not launch this server. Both use Jev model `jev-1.14.0` and `https://api.typesafe.ai/v1/systemone`. Suite's command-line package allows Python 3.9; this server does not.
 - No telemetry. The Jev activity log stores hashes, sizes and outcome codes, not your text. An optional, default-off record of Nisi runs (`nisi_activity_log`) stores hashes, codes, time and counts.
 
-**Does not, yet**
+**Limitations**
 
 - PyPI. Install from git or from a checkout. The `v0.3.0` tag is a GitHub release.
 - Ticket admission on Windows. CI runs the other unit tests there. Admission is still refused (`TICKET_UNSUPPORTED_PLATFORM`) before the ticket directory is touched. Runs without a ticket still work there unless `require_ticket` is true.
@@ -113,7 +101,6 @@ a valid progress token, MCP stdout frames remain unchanged.
 - OpenCode defaults to the `legacy` handshake, through protocol `2025-11-25`. The installed-package smoke checks modern discovery and tool listing over stdio without `initialize`. It does not launch OpenCode or any other MCP client.
 - A live request to TypeSafe is not part of the tests. `agiw_jev_pre` and `agiw_jev_post` refuse until consent is recorded and a key is available. CI uses a local fake for the success path.
 - Granting consent is not an OS user-presence check. Any same-user process that can write the config directory can change `consent.json`. This limit also applies to `v0.1.0`, whose README overstates the consent guarantee.
-- `COMPLETED` does not apply files. You do that yourself, after reading the proposal.
 
 ## Tools
 
@@ -128,7 +115,7 @@ a valid progress token, MCP stdout frames remain unchanged.
 
 ## Setup details
 
-Readiness and key errors refer to the headings in this section. The blocks below are the file formats and the program's own commands.
+Readiness and key errors refer to the headings in this section.
 
 ### Requirements and the local model server
 
@@ -354,10 +341,10 @@ From a checkout, with Python 3.10+ and, for the Nisi tests that need it, Node 22
 
 ```bash
 python3 scripts/scrub_check.py
-PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
+PYTHONDONTWRITEBYTECODE=1 PYTHONWARNINGS=error python3 -B scripts/run_unittest.py discover -s tests -v
 ```
 
-A passing test run ends with `OK`. CI also runs `python -m compileall -q src`, `ruff check src tests scripts`, and `ruff format --check src tests scripts` (Ruff 0.17.4; see [docs/python-style.md](docs/python-style.md)).
+A passing test run ends with `OK`. The runner also fails on uncaught thread and finalizer errors. CI also runs `python -m compileall -q src`, `ruff check src tests scripts`, and `ruff format --check src tests scripts` (Ruff 0.17.4; see [docs/python-style.md](docs/python-style.md)).
 
 The tests do not use the network. Model and Jev calls are fakes on 127.0.0.1, test mode refuses other URLs, and a socket guard blocks anything else. Without Node 22+, a fake runner covers the Python side. Binding those fakes needs permission to bind a local port.
 

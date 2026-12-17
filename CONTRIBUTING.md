@@ -1,6 +1,6 @@
 # Contributing
 
-Issues and small pull requests are welcome. This repository has merged both. Keep a change focused: one problem, the code that fixes it, and the check that shows it.
+Keep a change focused: one problem, the code that fixes it, and the check that shows it.
 
 ## Reports
 
@@ -16,7 +16,7 @@ From a checkout:
 
 ```bash
 python3 scripts/scrub_check.py
-PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
+PYTHONDONTWRITEBYTECODE=1 PYTHONWARNINGS=error python3 -B scripts/run_unittest.py discover -s tests -v
 python3 -m compileall -q src
 ```
 

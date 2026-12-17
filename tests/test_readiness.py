@@ -12,7 +12,7 @@ from unittest import mock
 from support import FakeModelServer, IsolatedTestCase
 
 from agiw_mcp import __main__ as cli
-from agiw_mcp import __version__, nisi, readiness, rpc, tools
+from agiw_mcp import __version__, _git, nisi, readiness, rpc, tools
 
 GOOD_NODE = ("/usr/local/bin/node", (22, 13, 0))
 
@@ -329,7 +329,7 @@ class ReadinessTests(IsolatedTestCase):
         self.assertIsNone(result["server"]["revision"])
 
     def test_status_revision_requires_tracked_package_files(self):
-        with mock.patch.object(tools.subprocess, "run") as run:
+        with mock.patch.object(_git.subprocess, "run") as run:
             run.side_effect = [
                 subprocess.CompletedProcess([], 0, str(tools.Path(tools.__file__).resolve().parents[2]) + "\n", ""),
                 subprocess.CompletedProcess([], 0, "other_package/__init__.py\n", ""),
@@ -338,8 +338,8 @@ class ReadinessTests(IsolatedTestCase):
         self.assertEqual(run.call_count, 2)
 
     def test_git_revision_accepts_package_at_repository_root(self):
-        with mock.patch.object(tools, "__file__", str(tools.Path("/tmp/repo/__main__.py"))):
-            with mock.patch.object(tools.subprocess, "run") as run:
+        with mock.patch.object(_git, "__file__", str(tools.Path("/tmp/repo/__main__.py"))):
+            with mock.patch.object(_git.subprocess, "run") as run:
                 run.side_effect = [
                     subprocess.CompletedProcess([], 0, "/tmp/repo\n", ""),
                     subprocess.CompletedProcess([], 0, "__init__.py\n", ""),

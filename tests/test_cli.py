@@ -10,7 +10,7 @@ from unittest import mock
 
 from support import IsolatedTestCase, ROOT, subprocess_env
 
-from agiw_mcp import __main__ as cli, __version__, consent, readiness, tools
+from agiw_mcp import __main__ as cli, __version__, _git, consent, readiness, tools
 
 
 class CliTests(IsolatedTestCase):
@@ -43,7 +43,7 @@ class CliTests(IsolatedTestCase):
             self.assertEqual(output.getvalue().strip(), f"agiw-mcp {__version__}")
 
     def test_git_revision_requires_tracked_package_files(self):
-        with mock.patch.object(cli.subprocess, "run") as run:
+        with mock.patch.object(_git.subprocess, "run") as run:
             run.side_effect = [
                 subprocess.CompletedProcess([], 0, str(ROOT) + "\n", ""),
                 subprocess.CompletedProcess([], 0, "other_package/__init__.py\n", ""),
@@ -52,8 +52,8 @@ class CliTests(IsolatedTestCase):
         self.assertEqual(run.call_count, 2)
 
     def test_git_revision_accepts_package_at_repository_root(self):
-        with mock.patch.object(cli, "__file__", str(ROOT / "__main__.py")):
-            with mock.patch.object(cli.subprocess, "run") as run:
+        with mock.patch.object(_git, "__file__", str(ROOT / "__main__.py")):
+            with mock.patch.object(_git.subprocess, "run") as run:
                 run.side_effect = [
                     subprocess.CompletedProcess([], 0, str(ROOT) + "\n", ""),
                     subprocess.CompletedProcess([], 0, "__init__.py\n", ""),
