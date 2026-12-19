@@ -46,6 +46,7 @@ print(json.dumps({"kind": "agiw-mcp.nisi-run.v1", "report": report, "receipts": 
                   "inputFingerprint": "%s"}))
 """ % ("b" * 64)
 
+
 class FakeNodeCase(IsolatedTestCase):
     def setUp(self):
         super().setUp()

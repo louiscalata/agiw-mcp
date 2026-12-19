@@ -279,7 +279,6 @@ class RpcTests(IsolatedTestCase):
 
         calls = []
         with _session(self, events=(), version="2025-03-26") as session:
-
             with mock.patch.object(rpc, "call_tool", side_effect=recording_tool(session, calls)):
                 session.stdin.send([run("active"), run("future"), {"jsonrpc": "2.0", "id": "kept", "method": "ping"}])
                 self.assertTrue(session.started.wait(2))

@@ -181,7 +181,6 @@ class RpcProgressTests(IsolatedTestCase):
         malformed = {"jsonrpc": "2.0", "id": "malformed"}
         calls = []
         with _session(self, events=(), version="2025-03-26") as session:
-
             with mock.patch.object(rpc, "call_tool", side_effect=recording_tool(session, calls)):
                 session.stdin.send(
                     [
@@ -305,7 +304,6 @@ class RpcProgressTests(IsolatedTestCase):
     def test_fully_cancelled_queued_batch_does_not_become_an_empty_batch(self):
         calls = []
         with _session(self, events=(), version="2025-03-26") as session:
-
             with mock.patch.object(rpc, "call_tool", side_effect=recording_tool(session, calls)):
                 session.call()
                 self.assertTrue(session.started.wait(2))
@@ -335,7 +333,6 @@ class RpcProgressTests(IsolatedTestCase):
     def test_queued_arrays_on_other_versions_keep_the_single_message_rejection(self):
         calls = []
         with _session(self, events=(), version="2025-06-18") as session:
-
             with mock.patch.object(rpc, "call_tool", side_effect=recording_tool(session, calls)):
                 session.call()
                 self.assertTrue(session.started.wait(2))
