@@ -11,8 +11,7 @@ import time
 import unittest
 from unittest import mock
 
-from support import SRC, IsolatedTestCase, subprocess_env
-from test_tickets import ticket
+from support import SRC, IsolatedTestCase, subprocess_env, ticket
 from agiw_mcp import tickets
 from agiw_mcp.errors import ToolError
 

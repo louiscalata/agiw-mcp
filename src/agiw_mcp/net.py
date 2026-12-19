@@ -51,16 +51,18 @@ class _Exchange:
                     sock.shutdown(socket.SHUT_RDWR)
 
 
-class _HTTPConnection(http.client.HTTPConnection):
+class _TrackSockets:
     def connect(self):
         super().connect()
         _LOCAL.exchange.track(self.sock)
 
 
-class _HTTPSConnection(http.client.HTTPSConnection):
-    def connect(self):
-        super().connect()
-        _LOCAL.exchange.track(self.sock)
+class _HTTPConnection(_TrackSockets, http.client.HTTPConnection):
+    pass
+
+
+class _HTTPSConnection(_TrackSockets, http.client.HTTPSConnection):
+    pass
 
 
 class _HTTPHandler(urllib.request.HTTPHandler):
