@@ -15,7 +15,7 @@ import sys
 import unittest
 from unittest import mock
 
-from support import ROOT, IsolatedTestCase, subprocess_env
+from support import ROOT, IsolatedTestCase, run_activity_append_crash, write_sized_log
 
 from agiw_mcp import activity, tools
 
@@ -58,9 +58,7 @@ class ActivityRotationTests(IsolatedTestCase):
         self.lock = self.config_dir / (activity.LOG_FILE + ".lock")
 
     def fill(self, marker: bytes, size: int) -> bytes:
-        data = marker + b"x" * (size - len(marker) - 1) + b"\n"
-        self.log.write_bytes(data)
-        return data
+        return write_sized_log(self.log, marker, size)
 
     def lines(self):
         return self.log.read_text(encoding="utf-8").splitlines()
@@ -178,40 +176,9 @@ class ActivityRotationTests(IsolatedTestCase):
 
     @unittest.skipUnless(activity.fcntl is not None and os.name == "posix", "flock and SIGKILL are POSIX only")
     def test_writer_killed_during_append_leaves_a_recoverable_jsonl_tail(self):
-        script = r"""
-import os, signal, sys
-from agiw_mcp import activity
-real_open, real_write = os.open, os.write
-fds = set()
-entry = {
-    "tool": "agiw_jev_pre", "inputSha256": "0" * 64, "requestSha256": None,
-    "inputBytes": 1, "sentBytes": 1, "truncated": False,
-    "outcome": "ANSWERED", "httpStatus": 200, "flaggedCount": 0, "elapsedMs": 1,
-}
-activity.record(**entry)
-def tracked_open(path, flags, *args, **kwargs):
-    fd = real_open(path, flags, *args, **kwargs)
-    if str(path).endswith("jev-activity.jsonl"):
-        fds.add(fd)
-    return fd
-def crash_after_prefix(fd, data):
-    if fd in fds:
-        real_write(fd, data[:min(int(sys.argv[1]), len(data) - 1)])
-        os.kill(os.getpid(), signal.SIGKILL)
-    return real_write(fd, data)
-activity.os.open = tracked_open
-activity.os.write = crash_after_prefix
-activity.record(**entry)
-"""
-        env = subprocess_env(self.config_dir, PYTHONPATH=str(ROOT / "src"))
         prefix_lengths = (1, 2, 5, 6, 9, 64, 200, 300)
         for index, prefix_length in enumerate(prefix_lengths):
-            process = subprocess.run(
-                [sys.executable, "-B", "-c", script, str(prefix_length)],
-                env=env,
-                cwd=str(ROOT / "src"),
-                timeout=15,
-            )
+            process = run_activity_append_crash(self.config_dir, "record", activity.LOG_FILE, prefix_length, ENTRY)
             self.assertLess(process.returncode, 0)
             crashed = self.log.read_bytes()
             self.assertEqual(crashed.count(b"\n"), 1 + 2 * index)

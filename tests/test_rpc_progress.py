@@ -5,125 +5,23 @@
 from __future__ import annotations
 
 from collections import deque
-from contextlib import contextmanager
 import json
-import queue
 import threading
 import unittest
 from unittest import mock
 
 from support import IsolatedTestCase
+from test_support.rpc_session import (
+    _ABSENT,
+    _EVENT,
+    _Output,
+    _session,
+    block_on_frame_id,
+    cancel_frame,
+    recording_tool,
+)
 
-from agiw_mcp import nisi, rpc
-
-_EVENT = {"kind": "agiw-mcp.nisi-event.v1", "stage": "author", "attempt": 0, "status": "started"}
-_ABSENT = object()
-
-
-class _Input:
-    def __init__(self):
-        self.frames = queue.Queue()
-        self.sent = 0
-        self.reads = 0
-        self.reading = threading.Condition()
-
-    def readline(self, _limit):
-        with self.reading:
-            self.reads += 1
-            self.reading.notify_all()
-        return self.frames.get()
-
-    def send(self, message):
-        self.sent += 1
-        self.frames.put(json.dumps(message).encode("utf-8") + b"\n")
-
-    def posted(self, timeout=2):
-        """Wait until the reader has queued every sent frame for the server and asked for another."""
-        with self.reading:
-            return self.reading.wait_for(lambda: self.reads > self.sent, timeout)
-
-
-class _Output:
-    def __init__(self):
-        self.frames = queue.Queue()
-        self.writes = []
-        self.writers = set()
-
-    def write(self, raw):
-        self.writes.append(raw)
-        self.writers.add(threading.get_ident())
-        self.frames.put(json.loads(raw))
-
-    def flush(self):
-        pass
-
-
-class _Session:
-    def __init__(self, events):
-        self.stdin = _Input()
-        self.stdout = _Output()
-        self.started = threading.Event()
-        self.release = threading.Event()
-        self.callback = None
-        self.events = events
-        self.thread = threading.Thread(target=rpc.serve, args=(self.stdin, self.stdout))
-
-    def tool(self, _name, _args):
-        self.callback = getattr(nisi._CANCEL, "progress", None)
-        if self.callback:
-            for event in self.events:
-                self.callback(event)
-        self.started.set()
-        self.release.wait(5)
-        return {"outcome": "COMPLETED"}, False
-
-    def call(self, token=_ABSENT, *, name="agiw_nisi_run", meta=_ABSENT):
-        params = {"name": name, "arguments": {}}
-        if meta is not _ABSENT:
-            params["_meta"] = meta
-        elif token is not _ABSENT:
-            params["_meta"] = {"progressToken": token}
-        self.stdin.send({"jsonrpc": "2.0", "id": "run", "method": "tools/call", "params": params})
-
-    def next(self):
-        return self.stdout.frames.get(timeout=2)
-
-    def ping(self, identifier="ping"):
-        self.stdin.send({"jsonrpc": "2.0", "id": identifier, "method": "ping"})
-
-    def finish(self):
-        self.release.set()
-        replies = []
-        while True:
-            reply = self.next()
-            replies.append(reply)
-            if reply.get("id") == "run":
-                return replies
-
-
-@contextmanager
-def _session(test, events=(_EVENT,), *, version="2025-06-18"):
-    session = _Session(events)
-    with mock.patch.object(rpc, "call_tool", side_effect=session.tool):
-        session.thread.start()
-        try:
-            if version is not None:
-                session.stdin.send(
-                    {
-                        "jsonrpc": "2.0",
-                        "id": "init",
-                        "method": "initialize",
-                        "params": {"protocolVersion": version},
-                    }
-                )
-                initialized = session.next()
-                test.assertEqual(initialized["result"]["capabilities"], {"tools": {"listChanged": False}})
-            yield session
-        finally:
-            session.release.set()
-            session.stdin.frames.put(b"")
-            session.thread.join(timeout=3)
-            test.assertFalse(session.thread.is_alive(), "stdio server did not stop")
+from agiw_mcp import rpc
 
 
 class RpcProgressTests(IsolatedTestCase):
@@ -260,13 +158,6 @@ class RpcProgressTests(IsolatedTestCase):
                 "params": {"name": "agiw_nisi_run", "arguments": {}},
             }
 
-        def cancel(identifier):
-            return {
-                "jsonrpc": "2.0",
-                "method": "notifications/cancelled",
-                "params": {"requestId": identifier},
-            }
-
         nested_initialize = {
             "jsonrpc": "2.0",
             "id": "nested-init",
@@ -291,11 +182,7 @@ class RpcProgressTests(IsolatedTestCase):
         calls = []
         with _session(self, events=(), version="2025-03-26") as session:
 
-            def call_tool(name, args):
-                calls.append(name)
-                return session.tool(name, args)
-
-            with mock.patch.object(rpc, "call_tool", side_effect=call_tool):
+            with mock.patch.object(rpc, "call_tool", side_effect=recording_tool(session, calls)):
                 session.stdin.send(
                     [
                         run("active"),
@@ -320,8 +207,8 @@ class RpcProgressTests(IsolatedTestCase):
                         {"jsonrpc": "2.0", "id": "kept", "method": "ping"},
                     ]
                 )
-                session.stdin.send(cancel("drop"))
-                session.stdin.send(cancel("7"))
+                session.stdin.send(cancel_frame("drop"))
+                session.stdin.send(cancel_frame("7"))
                 for identifier in (
                     "nested-init",
                     "modern",
@@ -330,7 +217,7 @@ class RpcProgressTests(IsolatedTestCase):
                     "invalid-params",
                     "malformed",
                 ):
-                    session.stdin.send(cancel(identifier))
+                    session.stdin.send(cancel_frame(identifier))
                 session.stdin.send([run("busy-run"), {"jsonrpc": "2.0", "id": "busy-ping", "method": "ping"}])
                 session.ping("barrier")
 
@@ -416,21 +303,10 @@ class RpcProgressTests(IsolatedTestCase):
             self.assertEqual(batch[1]["error"], {"code": -32600, "message": "Invalid Request"})
 
     def test_fully_cancelled_queued_batch_does_not_become_an_empty_batch(self):
-        def cancel(identifier):
-            return {
-                "jsonrpc": "2.0",
-                "method": "notifications/cancelled",
-                "params": {"requestId": identifier},
-            }
-
         calls = []
         with _session(self, events=(), version="2025-03-26") as session:
 
-            def call_tool(name, args):
-                calls.append(name)
-                return session.tool(name, args)
-
-            with mock.patch.object(rpc, "call_tool", side_effect=call_tool):
+            with mock.patch.object(rpc, "call_tool", side_effect=recording_tool(session, calls)):
                 session.call()
                 self.assertTrue(session.started.wait(2))
                 session.stdin.send(
@@ -443,7 +319,7 @@ class RpcProgressTests(IsolatedTestCase):
                         }
                     ]
                 )
-                session.stdin.send(cancel("future"))
+                session.stdin.send(cancel_frame("future"))
                 session.stdin.send({"jsonrpc": "2.0", "id": "sentinel", "method": "missing"})
                 session.ping("barrier")
                 self.assertEqual(session.next(), {"jsonrpc": "2.0", "id": "barrier", "result": {}})
@@ -460,11 +336,7 @@ class RpcProgressTests(IsolatedTestCase):
         calls = []
         with _session(self, events=(), version="2025-06-18") as session:
 
-            def call_tool(name, args):
-                calls.append(name)
-                return session.tool(name, args)
-
-            with mock.patch.object(rpc, "call_tool", side_effect=call_tool):
+            with mock.patch.object(rpc, "call_tool", side_effect=recording_tool(session, calls)):
                 session.call()
                 self.assertTrue(session.started.wait(2))
                 session.stdin.send(
@@ -500,12 +372,7 @@ class RpcProgressTests(IsolatedTestCase):
         blocked = threading.Event()
         resume = threading.Event()
         original_write = _Output.write
-
-        def blocking_write(output, raw):
-            if json.loads(raw).get("id") == "hold":
-                blocked.set()
-                resume.wait(2)
-            return original_write(output, raw)
+        blocking_write = block_on_frame_id(original_write, blocked, resume)
 
         with _session(self, events=()) as session, mock.patch.object(_Output, "write", blocking_write):
             session.call("token")
@@ -559,12 +426,7 @@ class RpcProgressTests(IsolatedTestCase):
         blocked = threading.Event()
         resume = threading.Event()
         original_write = _Output.write
-
-        def blocking_write(output, raw):
-            if json.loads(raw).get("id") == "hold":
-                blocked.set()
-                resume.wait(2)
-            return original_write(output, raw)
+        blocking_write = block_on_frame_id(original_write, blocked, resume)
 
         with _session(self, events=()) as session, mock.patch.object(_Output, "write", blocking_write):
             session.call("token")

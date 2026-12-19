@@ -19,7 +19,9 @@ from support import (
     IsolatedTestCase,
     node_available,
     write_fake_node,
+    write_sized_log,
 )
+from test_support.nisi_activity import ARGS, GOOD, HEX, POSIX, SECRET_TASK
 
 from agiw_mcp import activity, jev, nisi, tools
 from agiw_mcp.config import Config, load_config
@@ -27,19 +29,7 @@ from agiw_mcp.errors import ToolError
 
 BROKEN = "def add(a, b):\n    return a - b\n"
 FIXED = "def add(a, b):\n    return a + b\n"
-HEX = "a" * 64
-GOOD = {
-    "outcome": "COMPLETED",
-    "inputFingerprint": HEX,
-    "candidateFingerprint": HEX,
-    "repairAttempts": 0,
-    "sandbox": "node-permission",
-    "ticketed": False,
-    "nisiVersion": "0.3.3",
-    "elapsedMs": 12,
-}
 FIELDS = {"at", *GOOD}
-POSIX = unittest.skipIf(os.name != "posix", "POSIX file modes and links")
 
 # A stand-in for node whose help lists the permission flag, so a default config reaches the runner.
 RUNNER = r"""
@@ -55,16 +45,6 @@ report = {"outcome": "COMPLETED", "code": None, "candidate": {"files": files}, "
 print(json.dumps({"kind": "agiw-mcp.nisi-run.v1", "report": report, "receipts": {}, "syntax": {},
                   "inputFingerprint": "%s"}))
 """ % ("b" * 64)
-
-SECRET_TASK = "TASK-SECRET-7f3a make add actually add"
-SECRET_BODY = "# BODY-SECRET-91bc\n" + BROKEN
-SECRET_PATH = "private-area-5d2e/calc.py"
-ARGS = {
-    "task": SECRET_TASK,
-    "files": [{"path": SECRET_PATH, "content": SECRET_BODY}],
-    "acceptance_criteria": ["CRITERION-SECRET-44aa"],
-}
-
 
 class FakeNodeCase(IsolatedTestCase):
     def setUp(self):
@@ -516,9 +496,7 @@ class RotationTests(IsolatedTestCase):
         self.previous = self.config_dir / (activity.NISI_LOG_FILE + ".1")
 
     def fill(self, marker: bytes, size: int) -> bytes:
-        data = marker + b"x" * (size - len(marker) - 1) + b"\n"
-        self.log.write_bytes(data)
-        return data
+        return write_sized_log(self.log, marker, size)
 
     def test_the_cap_is_one_mebibyte(self):
         self.assertEqual(activity.MAX_LOG_BYTES, 1024 * 1024)
