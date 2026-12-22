@@ -146,7 +146,7 @@ def recording_tool(session, calls):
 
 
 def block_on_frame_id(original_write, blocked, resume, identifier="hold", wait=2):
-    """Stall stdout after the frame with this id so the queue can fill."""
+    """Stall stdout before writing the frame with this id so the queue can fill."""
 
     def blocking_write(output, raw):
         if json.loads(raw).get("id") == identifier:

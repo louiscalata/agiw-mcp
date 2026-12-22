@@ -507,7 +507,7 @@ class NisiEndToEndTests(IsolatedTestCase):
         check()
 
     @unittest.skipIf(os.name != "posix", "fake runner uses a shebang script")
-    def test_shell_metacharacters_in_temp_path_are_refused(self):
+    def test_comma_or_asterisk_in_temp_path_is_refused_for_node_permission_allowlist(self):
         for mark, bin_name in ((",", "bin"), ("*", "bin-star")):
             with self.subTest(mark=mark):
                 fake = write_fake_node(self.tmp / bin_name, FakeRunnerTests.FLAGGED_RUNNER % "ok")
