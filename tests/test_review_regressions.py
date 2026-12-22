@@ -133,7 +133,7 @@ class ReviewRegressions(IsolatedTestCase):
     def test_python_checker_version_is_reported(self):
         request = nisi.validate_request({"task": "edit", "new_files": ["a.py"]})
         result = nisi._summarize({"report": {"outcome": "FAILED"}}, request, "none")
-        self.assertEqual(result.get("pythonCheckerVersion"), sys.version.split()[0])
+        self.assertEqual(result.get("pythonCheckerVersion"), ".".join(str(part) for part in sys.version_info[:3]))
 
     def test_ticket_scope_contains_existing_and_new_paths(self):
         cfg = config.Config(author_model="author", reviewer_model="reviewer")

@@ -59,7 +59,7 @@ it, Node 22 or newer:
 ```bash
 python3 scripts/scrub_check.py
 python3 -m compileall -q src
-PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -q
+PYTHONDONTWRITEBYTECODE=1 PYTHONWARNINGS=error python3 -B scripts/run_unittest.py discover -s tests -q
 ```
 
 If Ruff 0.17.4 is already available:

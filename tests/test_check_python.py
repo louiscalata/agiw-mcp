@@ -23,6 +23,11 @@ ARGS = {"task": "Add an answer.", "new_files": ["answer.py"], "repair_budget": 0
 GOOD_NODE = ("/fake/node", (22, 13, 0))
 
 
+def _python_xyz():
+    info = sys.version_info
+    return f"{info[0]}.{info[1]}.{info[2]}"
+
+
 class CheckPythonConfigTests(IsolatedTestCase):
     def test_unset_uses_none(self):
         self.assertIsNone(load_config().check_python)
@@ -57,7 +62,7 @@ class CheckPythonConfigTests(IsolatedTestCase):
 
 class CheckPythonProbeTests(IsolatedTestCase):
     def test_real_python_version(self):
-        self.assertEqual(nisi.probe_check_python(sys.executable), sys.version.split()[0])
+        self.assertEqual(nisi.probe_check_python(sys.executable), _python_xyz())
 
     def test_probe_uses_fixed_isolated_command_and_minimal_environment(self):
         path = str(self.tmp / "private-python")
@@ -198,6 +203,32 @@ class CheckPythonRunTests(IsolatedTestCase):
         self.assertNotIn("python", schema["properties"])
         self.assertNotIn("check_python", schema["properties"])
 
+    def test_unset_checker_version_omits_prerelease_suffix(self):
+        # The runner fingerprints pythonVersion. A suffix here would not match the probe of this interpreter.
+        suffixed = _python_xyz() + "rc1 (tags/v" + _python_xyz() + "rc1:0)"
+        captured = {}
+
+        def capture_run(argv, *, data, cwd, env, timeout):
+            captured["payload"] = json.loads(data)
+            body = {"kind": "agiw-mcp.nisi-run.v1", "report": {"outcome": "FAILED"}, "inputFingerprint": "ab" * 32}
+            return 0, (json.dumps(body) + "\n").encode("utf-8"), "exited"
+
+        config = Config(author_model="author-model", reviewer_model="reviewer-model")
+        with (
+            mock.patch.object(nisi.sys, "version", suffixed),
+            mock.patch.object(nisi, "find_node", return_value=GOOD_NODE),
+            mock.patch.object(nisi, "permission_base", return_value=["--permission"]),
+            mock.patch.object(nisi, "permission_flags", return_value=(["--permission"], "node-permission")),
+            mock.patch.object(nisi, "_bounded_run", side_effect=capture_run),
+        ):
+            result = nisi.run(ARGS, config, temp_parent=str(self.parent))
+            request = nisi.validate_request(ARGS)
+            omitted = nisi._summarize({"report": {"outcome": "FAILED"}}, request, "none")
+        self.assertNotEqual(suffixed.split()[0], _python_xyz())
+        self.assertEqual(captured["payload"]["pythonVersion"], _python_xyz())
+        self.assertEqual(result["pythonCheckerVersion"], _python_xyz())
+        self.assertEqual(omitted["pythonCheckerVersion"], _python_xyz())
+
 
 class CheckPythonReadinessTests(IsolatedTestCase):
     def setUp(self):
@@ -233,11 +264,9 @@ class CheckPythonReadinessTests(IsolatedTestCase):
         )
         row = next(row for row in result["checks"] if row["id"] == "syntax_python")
         self.assertTrue(row["ok"], row)
-        self.assertIn(sys.version.split()[0], row["detail"])
+        self.assertIn(_python_xyz(), row["detail"])
         status = tools.status_tool({})
-        self.assertEqual(
-            status["checkPython"], {"path": display_path(sys.executable), "version": sys.version.split()[0]}
-        )
+        self.assertEqual(status["checkPython"], {"path": display_path(sys.executable), "version": _python_xyz()})
         self.assertEqual(status["config"]["check_python"], display_path(sys.executable))
 
     def test_unavailable_checker_is_first_missing_with_redacted_fix(self):
@@ -276,7 +305,7 @@ class CheckPythonEndToEndTests(IsolatedTestCase):
     def test_explicit_server_interpreter_preserves_unset_input_fingerprint(self):
         unset = self.run_config(self.config)
         selected = self.run_config(dataclasses.replace(self.config, check_python=sys.executable))
-        self.assertEqual(selected["pythonCheckerVersion"], sys.version.split()[0])
+        self.assertEqual(selected["pythonCheckerVersion"], _python_xyz())
         self.assertEqual(selected["inputFingerprint"], unset["inputFingerprint"])
 
     @unittest.skipUnless(os.name == "posix", "interpreter wrappers use shebang scripts")

@@ -10,6 +10,10 @@ until a new release is assigned. Entries under Unreleased are not a new release.
 
 - The default Jev model is `jev-1.16.0`, the same pin as AGIW Suite. A `jev_model` set in `config.json` is unchanged.
 
+### Fixed
+
+- When the request queue is full, a batch array sent on a protocol version without batches gets the usual `Batch requests are not supported` error. It used to get no reply.
+
 ## [0.3.0] - 2026-12-10
 
 ### Added
@@ -119,7 +123,7 @@ until a new release is assigned. Entries under Unreleased are not a new release.
 - Add [CONTRIBUTING.md](CONTRIBUTING.md). [SECURITY.md](SECURITY.md) was already present.
 - Include `tests/support.py` and `scripts/` in the sdist. Distutils was adding `tests/test*.py` and omitting the helper those tests import. The wheel already contained the installed package.
 - CI installs this commit with `uv tool install git+https://...@<sha>`, checks `--version`, and speaks MCP initialize and `tools/list`.
-- CI clones AGIW Suite `main` and checks the shared Nisi v0.2.0 bundle, the LICENSE bytes, and the Jev model and endpoint.
+- CI clones AGIW Suite `main` and checks the shared Nisi bundle against the vendored v0.3.2 pin, the LICENSE bytes, and the Jev model and endpoint.
 
 ### Already on main, not in 0.1.0
 
@@ -138,6 +142,7 @@ until a new release is assigned. Entries under Unreleased are not a new release.
 
 First published tag, commit `f69630a`. Local stdio MCP server: readiness for online code mode, consent-gated Jev checks, and one Nisi v0.2.0 run on file contents supplied in the request. Python 3.10 or newer. Node.js 22 or newer for Nisi. Standard library only. Apache-2.0. Not published to PyPI.
 
-[Unreleased]: https://github.com/louiscalata/agiw-mcp/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/louiscalata/agiw-mcp/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/louiscalata/agiw-mcp/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/louiscalata/agiw-mcp/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/louiscalata/agiw-mcp/releases/tag/v0.1.0

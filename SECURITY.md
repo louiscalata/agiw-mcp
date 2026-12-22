@@ -163,8 +163,8 @@ implemented here. The table does not cover every practice in that guide.
 - The runner uses a minimal environment: `PATH` (the Node directory and,
   on POSIX, `/usr/bin` and `/bin`), `HOME`, `TMPDIR`, `TMP` and `TEMP`
   (all pointing to the temporary directory), `LANG` (`C.UTF-8`) and
-  `NODE_NO_WARNINGS` (`1`). On Windows, `SYSTEMROOT` and `WINDIR` are also
-  set to their parent values when present. The runner also has a
+  `NODE_NO_WARNINGS` (`1`). On Windows, `SYSTEMROOT`, `SYSTEMDRIVE` and `WINDIR`
+  are also set to their parent values when present. The runner also has a
   wall-clock limit and capped output. On timeout, agiw-mcp kills the process
   group on POSIX and only the runner process on Windows.
 - Generated code is never executed. Static checks compile or parse without execution: `node --check`
