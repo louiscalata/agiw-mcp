@@ -10,7 +10,7 @@ import threading
 import unittest
 from unittest import mock
 
-from support import SRC, IsolatedTestCase, subprocess_env, write_fake_node
+from support import SRC, IsolatedTestCase, subprocess_env, ticket, write_fake_node
 
 from agiw_mcp import nisi, tickets, tools
 from agiw_mcp.config import load_config
@@ -45,10 +45,6 @@ WINDOWS_ALIASES = (
     " src",
     "src ",
 )
-
-
-def ticket(ticket_id="T-1", state="Granted", scope=("src",), owner="writer"):
-    return {"ticketId": ticket_id, "claimState": state, "writeScope": list(scope), "owner": owner}
 
 
 class TicketValidationTests(IsolatedTestCase):

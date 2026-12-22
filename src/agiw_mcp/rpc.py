@@ -623,8 +623,7 @@ class _Session:
                 if _is_batch_nisi(message):
                     self._start(message, batch, index)
                     return
-                else:
-                    self._batch_reply(batch, index, message)
+                self._batch_reply(batch, index, message)
         if batch is not None and self.active is None and batch.cursor == len(batch.members):
             self.respond_batch(batch)
             self.batch = None
@@ -658,9 +657,8 @@ class _Session:
                     if self.batch is not None:
                         self._advance_batch()
                         continue
-                    else:
-                        message = self.pending.popleft()
-                        from_pending = True
+                    message = self.pending.popleft()
+                    from_pending = True
                 else:
                     state, message = self._on_event(kind, value)
                     if state == "eof":

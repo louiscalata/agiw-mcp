@@ -8,14 +8,11 @@ import errno
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import socket
-import subprocess
-import sys
 import threading
 import unittest
 
-from support import IsolatedTestCase, node_available, runner_result
+from support import IsolatedTestCase, node_available, run_copied_nisi_runner
 
-from agiw_mcp import nisi
 from agiw_mcp.config import validate_loopback_base_url
 
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
@@ -116,39 +113,13 @@ class LoopbackTransportLimitTests(IsolatedTestCase):
         return f"http://{literal}:{port}/v1/chat/completions"
 
     def run_runner(self, endpoint, *, reviewer_endpoint=None, deadline_ms=3000):
-        work = self.tmp / f"run-{len(list(self.tmp.iterdir()))}"
-        work.mkdir()
-        nisi._copy_verified(nisi.VENDOR_DIR, work)
-        node, _version = nisi.find_node()
-        request = {
-            "schema": 1,
-            "taskText": "change value",
-            "files": [{"path": "a.py", "content": "value = 0\n"}],
-            "allowedFiles": ["a.py"],
-            "acceptanceCriteria": ["change value"],
-            "assertions": [],
-            "repairBudget": 0,
-            "deadlineMs": deadline_ms,
-            "endpoint": endpoint,
-            "authorModel": "author",
-            "reviewerModel": "reviewer",
-            "maxOutputTokens": 1000,
-            "language": "python",
-            "python": sys.executable,
-            "checkTimeoutMs": 1000,
-        }
-        if reviewer_endpoint is not None:
-            request["reviewerEndpoint"] = reviewer_endpoint
-        done = subprocess.run(
-            [node, str(work / "runner.mjs")],
-            input=json.dumps(request).encode(),
-            capture_output=True,
-            cwd=work,
-            env=nisi._child_env(node, str(work)),
+        return run_copied_nisi_runner(
+            self.tmp,
+            endpoint,
+            reviewer_endpoint=reviewer_endpoint,
+            deadline_ms=deadline_ms,
             timeout=10,
         )
-        self.assertIn(done.returncode, (0, 2), done.stderr.decode())
-        return runner_result(done.stdout), done.returncode
 
     def test_ipv6_loopback_completes_for_author_and_reviewer(self):
         server = self.serve("::1")

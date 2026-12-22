@@ -18,6 +18,7 @@ import os
 from pathlib import Path
 import shutil
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -285,3 +286,77 @@ def write_fake_node(directory: Path, body: str) -> Path:
     path.write_text(f"#!{sys.executable}\n" + body, encoding="utf-8")
     path.chmod(0o755)
     return path
+
+
+def write_sized_log(path: Path, marker: bytes, size: int) -> bytes:
+    """One line of `size` bytes: the marker, x padding, and a newline."""
+    data = marker + b"x" * (size - len(marker) - 1) + b"\n"
+    path.write_bytes(data)
+    return data
+
+
+def ticket(ticket_id="T-1", state="Granted", scope=("src",), owner="writer"):
+    """A minimal ticket dict for admission tests."""
+    return {"ticketId": ticket_id, "claimState": state, "writeScope": list(scope), "owner": owner}
+
+
+def run_activity_append_crash(config_dir: Path, kind: str, log_name: str, prefix_length: int, fields: dict):
+    """Run the child that SIGKILLs itself while appending `log_name`."""
+    script = ROOT / "tests" / "test_support" / "activity_append_crash.py"
+    return subprocess.run(
+        [sys.executable, "-B", str(script), kind, log_name, str(prefix_length), json.dumps(fields)],
+        env=subprocess_env(config_dir, PYTHONPATH=str(SRC)),
+        cwd=str(SRC),
+        timeout=15,
+    )
+
+
+def run_copied_nisi_runner(
+    tmp: Path,
+    endpoint: str,
+    *,
+    reviewer_endpoint: str | None = None,
+    deadline_ms: int = 3000,
+    timeout: int = 10,
+    extra_env: dict | None = None,
+):
+    """Copy the verified Nisi vendor and run runner.mjs once against a loopback endpoint."""
+    from agiw_mcp import nisi
+
+    work = tmp / f"run-{len(list(tmp.iterdir()))}"
+    work.mkdir()
+    nisi._copy_verified(nisi.VENDOR_DIR, work)
+    node, _version = nisi.find_node()
+    request = {
+        "schema": 1,
+        "taskText": "change value",
+        "files": [{"path": "a.py", "content": "value = 0\n"}],
+        "allowedFiles": ["a.py"],
+        "acceptanceCriteria": ["change value"],
+        "assertions": [],
+        "repairBudget": 0,
+        "deadlineMs": deadline_ms,
+        "endpoint": endpoint,
+        "authorModel": "author",
+        "reviewerModel": "reviewer",
+        "maxOutputTokens": 1000,
+        "language": "python",
+        "python": sys.executable,
+        "checkTimeoutMs": 1000,
+    }
+    if reviewer_endpoint is not None:
+        request["reviewerEndpoint"] = reviewer_endpoint
+    env = nisi._child_env(node, str(work))
+    if extra_env:
+        env.update(extra_env)
+    done = subprocess.run(
+        [node, str(work / "runner.mjs")],
+        input=json.dumps(request).encode(),
+        capture_output=True,
+        cwd=work,
+        env=env,
+        timeout=timeout,
+    )
+    if done.returncode not in (0, 2):
+        raise AssertionError(f"{done.returncode} not in (0, 2) : {done.stderr.decode()}")
+    return runner_result(done.stdout), done.returncode

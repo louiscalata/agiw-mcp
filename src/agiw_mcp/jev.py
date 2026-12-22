@@ -32,7 +32,7 @@ def endpoint() -> str:
     return consent.JEV_ENDPOINT
 
 
-def _usage(value) -> dict | None:
+def _validated_usage(value) -> dict | None:
     if not isinstance(value, dict):
         return None
     items = sorted(
@@ -43,7 +43,7 @@ def _usage(value) -> dict | None:
     return dict(items) or None
 
 
-def _prepare(phase: str, text) -> tuple[str, int, str, int, bool]:
+def _prepare_text(phase: str, text) -> tuple[str, int, str, int, bool]:
     if not isinstance(text, str) or not text.strip():
         raise ToolError("INPUT_INVALID", "Provide non-empty text.")
     if "\x00" in text:
@@ -132,7 +132,7 @@ def _answers(response, questions: dict) -> dict | None:
     return answers
 
 
-def _row(qid: str, question: dict, answer: dict) -> dict:
+def _answer_row(qid: str, question: dict, answer: dict) -> dict:
     value = answer.get("noul") if question["type"] == "noul" else answer.get("score")
     row = {
         "id": qid,
@@ -151,7 +151,7 @@ def _row(qid: str, question: dict, answer: dict) -> dict:
 
 def analyse(phase: str, text, config: Config) -> dict:
     tool = f"agiw_jev_{phase}"
-    sent_text, input_bytes, input_sha, sent_bytes, truncated = _prepare(phase, text)
+    sent_text, input_bytes, input_sha, sent_bytes, truncated = _prepare_text(phase, text)
     if not consent.consent_recorded():
         raise ToolError(
             "CONSENT_REQUIRED",
@@ -211,7 +211,7 @@ def analyse(phase: str, text, config: Config) -> dict:
             "TypeSafe served a different Jev model than the one configured.",
             requestedModel=config.jev_model,
         )
-    rows = [_row(qid, question, answers[qid]) for qid, question in questions.items()]
+    rows = [_answer_row(qid, question, answers[qid]) for qid, question in questions.items()]
     flagged = [row["id"] for row in rows if row["flagged"]]
     log("ANSWERED", status, len(flagged))
     return {
@@ -224,7 +224,7 @@ def analyse(phase: str, text, config: Config) -> dict:
         "flagged": flagged,
         "flagRule": "noul >= 0.5, or score >= half of the scale maximum",
         "questions": rows,
-        "usage": _usage(response.get("usage")),
+        "usage": _validated_usage(response.get("usage")),
         "note": (
             "These are Jev's probabilities for fixed questions. They are "
             + ADVISORY

@@ -1,4 +1,4 @@
-# Next release notes
+# Historical notes after v0.1.0
 
 These historical notes cover selected pull requests through #21 after tag `v0.1.0`. They are not a complete list of changes on current main. See [CHANGELOG.md](../../CHANGELOG.md) for the changelog and [v0.2.0.md](v0.2.0.md) and [v0.3.0.md](v0.3.0.md) for the release notes. The package reports `0.3.0`.
 

@@ -10,8 +10,8 @@ import unittest
 from unittest import mock
 
 from support import IsolatedTestCase, ROOT, subprocess_env
-from test_rpc_progress import _EVENT, _session
 from test_support.rpc import INIT, exchange, frame, initialize
+from test_support.rpc_session import _EVENT, _session, cancel_frame, recording_tool
 
 from agiw_mcp import rpc
 
@@ -277,28 +277,16 @@ class RpcTests(IsolatedTestCase):
                 "params": {"name": "agiw_nisi_run", "arguments": {}, "_meta": {"progressToken": identifier}},
             }
 
-        def cancel(identifier):
-            return {
-                "jsonrpc": "2.0",
-                "method": "notifications/cancelled",
-                "params": {"requestId": identifier},
-            }
-
         calls = []
         with _session(self, events=(), version="2025-03-26") as session:
-
-            def call_tool(name, args):
-                calls.append(name)
-                return session.tool(name, args)
-
-            with mock.patch.object(rpc, "call_tool", side_effect=call_tool):
+            with mock.patch.object(rpc, "call_tool", side_effect=recording_tool(session, calls)):
                 session.stdin.send([run("active"), run("future"), {"jsonrpc": "2.0", "id": "kept", "method": "ping"}])
                 self.assertTrue(session.started.wait(2))
                 self.assertIsNotNone(session.callback)
                 session.callback(_EVENT)
                 self.assertEqual(session.next()["method"], "notifications/progress")
-                session.stdin.send(cancel("active"))
-                session.stdin.send(cancel("future"))
+                session.stdin.send(cancel_frame("active"))
+                session.stdin.send(cancel_frame("future"))
                 session.ping("barrier")
                 self.assertEqual(session.next(), {"jsonrpc": "2.0", "id": "barrier", "result": {}})
                 session.callback(_EVENT)

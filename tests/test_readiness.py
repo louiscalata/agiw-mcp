@@ -272,7 +272,7 @@ class ReadinessTests(IsolatedTestCase):
         self.make_ready()
         key = os.environ["TYPESAFE_API_KEY"]
         with (
-            mock.patch.object(tools, "_git_revision", return_value="a1b2c3d"),
+            mock.patch.object(tools, "git_revision", return_value="a1b2c3d"),
             mock.patch.object(tools, "_git_version", return_value="0.2.0.dev4+ga1b2c3d"),
         ):
             result, error = tools.call_tool("agiw_status", {})
@@ -285,10 +285,7 @@ class ReadinessTests(IsolatedTestCase):
         self.assertEqual(result["server"]["revision"], "a1b2c3d")
 
     def test_status_version_falls_back_without_git(self):
-        with (
-            mock.patch.object(tools, "_git_revision", return_value=None),
-            mock.patch.object(tools, "_git_version", return_value=tools.__version__),
-        ):
+        with mock.patch.object(tools, "git_revision", return_value=None):
             result, error = tools.call_tool("agiw_status", {})
         self.assertFalse(error, result)
         self.assertEqual(result["server"]["version"], tools.__version__)
@@ -300,8 +297,15 @@ class ReadinessTests(IsolatedTestCase):
         revision = "a1b2c3d"
         development_version = f"{__version__}.dev4+g{revision}"
         with (
-            mock.patch.object(tools, "_git_revision", return_value=revision),
-            mock.patch.object(tools, "_git_version", return_value=development_version),
+            mock.patch.object(tools, "git_revision", return_value=revision) as revision_lookup,
+            mock.patch.object(
+                tools.subprocess,
+                "run",
+                side_effect=[
+                    subprocess.CompletedProcess([], 0, "4\n", ""),
+                    subprocess.CompletedProcess([], 1, "", ""),
+                ],
+            ),
             mock.patch.object(cli, "git_revision", return_value=revision),
             mock.patch("sys.stdout", new_callable=io.StringIO) as output,
         ):
@@ -316,6 +320,7 @@ class ReadinessTests(IsolatedTestCase):
                     "params": {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {}},
                 }
             )
+        revision_lookup.assert_called_once_with()
         self.assertFalse(error, status)
         self.assertEqual(status["server"]["version"], development_version)
         self.assertEqual(status["server"]["revision"], revision)
@@ -323,29 +328,31 @@ class ReadinessTests(IsolatedTestCase):
         self.assertEqual(initialized["result"]["serverInfo"]["version"], __version__)
 
     def test_status_revision_is_null_when_git_metadata_is_unavailable(self):
-        with mock.patch.object(tools, "_git_revision", return_value=None):
+        with mock.patch.object(tools, "git_revision", return_value=None):
             result, error = tools.call_tool("agiw_status", {})
         self.assertFalse(error, result)
         self.assertIsNone(result["server"]["revision"])
 
-    def test_status_revision_requires_tracked_package_files(self):
+    def test_git_version_preserves_release_fallbacks(self):
+        for count, tagged in (("4", 0), ("0", 1), ("-1", 1), ("invalid", 1)):
+            with (
+                self.subTest(count=count, tagged=tagged),
+                mock.patch.object(
+                    tools.subprocess,
+                    "run",
+                    side_effect=[
+                        subprocess.CompletedProcess([], 0, count, ""),
+                        subprocess.CompletedProcess([], tagged, "", ""),
+                    ],
+                ),
+            ):
+                self.assertEqual(tools._git_version("a1b2c3d"), __version__)
+        for failure in (OSError(), subprocess.TimeoutExpired("git", 2)):
+            with self.subTest(failure=failure), mock.patch.object(tools.subprocess, "run", side_effect=failure):
+                self.assertEqual(tools._git_version("a1b2c3d"), __version__)
         with mock.patch.object(tools.subprocess, "run") as run:
-            run.side_effect = [
-                subprocess.CompletedProcess([], 0, str(tools.Path(tools.__file__).resolve().parents[2]) + "\n", ""),
-                subprocess.CompletedProcess([], 0, "other_package/__init__.py\n", ""),
-            ]
-            self.assertIsNone(tools._git_revision())
-        self.assertEqual(run.call_count, 2)
-
-    def test_git_revision_accepts_package_at_repository_root(self):
-        with mock.patch.object(tools, "__file__", str(tools.Path("/tmp/repo/__main__.py"))):
-            with mock.patch.object(tools.subprocess, "run") as run:
-                run.side_effect = [
-                    subprocess.CompletedProcess([], 0, "/tmp/repo\n", ""),
-                    subprocess.CompletedProcess([], 0, "__init__.py\n", ""),
-                    subprocess.CompletedProcess([], 0, "a1b2c3d\n", ""),
-                ]
-                self.assertEqual(tools._git_revision(), "a1b2c3d")
+            self.assertEqual(tools._git_version(None), __version__)
+        run.assert_not_called()
 
 
 class StatusAndModelTests(IsolatedTestCase):
