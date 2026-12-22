@@ -6,6 +6,10 @@ until a new release is assigned. Entries under Unreleased are not a new release.
 
 ## [Unreleased]
 
+### Changed
+
+- The default Jev model is `jev-1.16.0`, the same pin as AGIW Suite. A `jev_model` set in `config.json` is unchanged.
+
 ### Fixed
 
 - When the request queue is full, a batch array sent on a protocol version without batches gets the usual `Batch requests are not supported` error. It used to get no reply.

@@ -68,7 +68,7 @@ class JevTests(IsolatedTestCase):
         body = json.loads(request["body"])
         self.assertEqual(set(body), {"model", "state", "questions"})
         self.assertEqual(body["state"], {"task": "Add a retry to the uploader."})
-        self.assertEqual(body["model"], "jev-1.14.0")
+        self.assertEqual(body["model"], "jev-1.16.0")
 
     def test_score_flag_threshold_is_half_scale(self):
         self.grant_consent()
