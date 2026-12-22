@@ -10,6 +10,8 @@ import io
 import json
 import os
 from pathlib import Path
+import random
+import re
 import stat
 import subprocess
 import sys
@@ -20,6 +22,7 @@ from unittest import mock
 
 from support import SRC, IsolatedTestCase, subprocess_env
 from test_nisi_activity import ARGS, GOOD, POSIX
+from test_support.nisi_activity import FixedDatetime, expected_line, generated_fields
 
 from agiw_mcp import activity, nisi
 from agiw_mcp.config import Config
@@ -830,11 +833,41 @@ print(json.dumps(kept))
         self.assertCountEqual(actual, successful)
 
 
+def normalized_fields(summary: dict, ticketed: bool) -> dict:
+    code = summary.get("outcome")
+    if type(code) is not str or not re.fullmatch("[A-Z0-9_]{1,64}", code):
+        code = "REFUSED"
+    result = {**GOOD, "outcome": code, "ticketed": ticketed, "elapsedMs": 125}
+    for key in ("inputFingerprint", "candidateFingerprint"):
+        value = summary.get(key)
+        result[key] = value if type(value) is str and re.fullmatch("[a-f0-9]{64}", value) else None
+    value = summary.get("repairAttempts")
+    result["repairAttempts"] = value if type(value) is int and 0 <= value <= 1000 else None
+    value = summary.get("sandbox")
+    result["sandbox"] = value if type(value) is str and value in ("node-permission", "none") else None
+    return result
+
+
 class LogNormalizationTests(IsolatedTestCase):
     def entries(self):
         path = self.config_dir / activity.NISI_LOG_FILE
         self.assertTrue(path.is_file(), "validated calls must retain a safe activity line")
         return [json.loads(line) for line in path.read_bytes().splitlines()]
+
+    def test_generated_normalization_matches_exact_byte_oracle(self):
+        rng = random.Random(16002611)
+        expected = bytearray()
+        with (
+            mock.patch.object(activity.dt, "datetime", FixedDatetime),
+            mock.patch.object(nisi.time, "monotonic", return_value=1.125),
+        ):
+            for index in range(2000):
+                summary = generated_fields(rng, index)
+                summary.pop("elapsedMs", None)
+                ticketed = index % 2 == 0
+                expected.extend(expected_line(normalized_fields(summary, ticketed)))
+                nisi._log_run(1.0, ticketed, summary)
+        self.assertEqual((self.config_dir / activity.NISI_LOG_FILE).read_bytes(), expected)
 
     def test_bad_repair_counts_are_recorded_as_null_without_changing_result(self):
         config = Config(nisi_activity_log=True)
