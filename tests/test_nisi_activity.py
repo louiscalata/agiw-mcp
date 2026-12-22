@@ -277,7 +277,7 @@ class LoggedRunTests(FakeNodeCase):
         for entry in self.lines():
             for key, value in entry.items():
                 if isinstance(value, str):
-                    self.assertRegex(value, r"[A-Za-z0-9_.:-]+", key)
+                    self.assertRegex(value, r"\A[A-Za-z0-9_.:-]+\Z", key)
 
     def test_one_line_per_call_that_passes_validation(self):
         self.configure(nisi_activity_log=True)

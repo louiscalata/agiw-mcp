@@ -364,6 +364,31 @@ class RpcProgressTests(IsolatedTestCase):
                 )
             self.assertEqual(calls, ["agiw_nisi_run"])
 
+    def test_full_queue_rejects_an_array_when_batches_are_unsupported(self):
+        batch = [
+            {"jsonrpc": "2.0", "id": "batch-a", "method": "ping"},
+            {"jsonrpc": "2.0", "id": "batch-b", "method": "ping"},
+        ]
+        refused = {
+            "jsonrpc": "2.0",
+            "id": None,
+            "error": {"code": -32600, "message": "Batch requests are not supported"},
+        }
+        for version in ("2025-06-18", None):
+            with self.subTest(version=version), _session(self, events=(), version=version) as session:
+                session.call()
+                self.assertTrue(session.started.wait(2))
+                for index in range(16):
+                    session.stdin.send({"jsonrpc": "2.0", "id": f"queued-{index}", "method": "missing"})
+                session.stdin.send(batch)
+                session.ping("barrier")
+                self.assertEqual(session.next(), refused)
+                self.assertEqual(session.next(), {"jsonrpc": "2.0", "id": "barrier", "result": {}})
+                session.release.set()
+                self.assertEqual(session.next()["id"], "run")
+                queued = [session.next() for _ in range(16)]
+                self.assertEqual([reply["id"] for reply in queued], [f"queued-{index}" for index in range(16)])
+
     def test_progress_queued_before_cancellation_is_not_sent_after_it(self):
         # The worker queues the event before the main loop applies the cancel frame ahead of it in the queue.
         blocked = threading.Event()

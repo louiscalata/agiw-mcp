@@ -580,6 +580,9 @@ class _Session:
                 for index in tuple(batch.slots):
                     batch.complete(index, _error(_reply_identifier(message[index]), INTERNAL_ERROR, "Server busy"))
                 self.respond_batch(batch)
+        elif isinstance(message, list):
+            # Same refusal handle() returns once a queued array is dispatched on any other version.
+            self.respond(_error(None, INVALID_REQUEST, "Batch requests are not supported"))
         elif isinstance(message, dict) and _valid_id(message.get("id")):
             self.respond(_error(message["id"], INTERNAL_ERROR, "Server busy"))
 

@@ -59,7 +59,7 @@ python3 scripts/scrub_check.py
 python3 -m compileall -q src
 ruff check src tests scripts
 ruff format --check src tests scripts
-PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
+PYTHONDONTWRITEBYTECODE=1 PYTHONWARNINGS=error python3 -B scripts/run_unittest.py discover -s tests -v
 python3 -m build
 ```
 

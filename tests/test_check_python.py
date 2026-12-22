@@ -23,6 +23,11 @@ ARGS = {"task": "Add an answer.", "new_files": ["answer.py"], "repair_budget": 0
 GOOD_NODE = ("/fake/node", (22, 13, 0))
 
 
+def _python_xyz():
+    info = sys.version_info
+    return f"{info[0]}.{info[1]}.{info[2]}"
+
+
 class CheckPythonConfigTests(IsolatedTestCase):
     def test_unset_uses_none(self):
         self.assertIsNone(load_config().check_python)
@@ -57,7 +62,7 @@ class CheckPythonConfigTests(IsolatedTestCase):
 
 class CheckPythonProbeTests(IsolatedTestCase):
     def test_real_python_version(self):
-        self.assertEqual(nisi.probe_check_python(sys.executable), sys.version.split()[0])
+        self.assertEqual(nisi.probe_check_python(sys.executable), _python_xyz())
 
     def test_probe_uses_fixed_isolated_command_and_minimal_environment(self):
         path = str(self.tmp / "private-python")
@@ -233,11 +238,9 @@ class CheckPythonReadinessTests(IsolatedTestCase):
         )
         row = next(row for row in result["checks"] if row["id"] == "syntax_python")
         self.assertTrue(row["ok"], row)
-        self.assertIn(sys.version.split()[0], row["detail"])
+        self.assertIn(_python_xyz(), row["detail"])
         status = tools.status_tool({})
-        self.assertEqual(
-            status["checkPython"], {"path": display_path(sys.executable), "version": sys.version.split()[0]}
-        )
+        self.assertEqual(status["checkPython"], {"path": display_path(sys.executable), "version": _python_xyz()})
         self.assertEqual(status["config"]["check_python"], display_path(sys.executable))
 
     def test_unavailable_checker_is_first_missing_with_redacted_fix(self):
@@ -276,7 +279,7 @@ class CheckPythonEndToEndTests(IsolatedTestCase):
     def test_explicit_server_interpreter_preserves_unset_input_fingerprint(self):
         unset = self.run_config(self.config)
         selected = self.run_config(dataclasses.replace(self.config, check_python=sys.executable))
-        self.assertEqual(selected["pythonCheckerVersion"], sys.version.split()[0])
+        self.assertEqual(selected["pythonCheckerVersion"], _python_xyz())
         self.assertEqual(selected["inputFingerprint"], unset["inputFingerprint"])
 
     @unittest.skipUnless(os.name == "posix", "interpreter wrappers use shebang scripts")
