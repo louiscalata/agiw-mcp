@@ -6,6 +6,10 @@ until a new release is assigned. Entries under Unreleased are not a new release.
 
 ## [Unreleased]
 
+### Changed
+
+- The default Jev model is `jev-1.16.0`, the same pin as AGIW Suite. A `jev_model` set in `config.json` is unchanged.
+
 ## [0.3.0] - 2026-12-10
 
 ### Added
