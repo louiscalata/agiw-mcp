@@ -1,7 +1,7 @@
 # Python style
 
-This repository uses one formatter and one linter: Ruff, pinned in CI. The configuration lives in
-`pyproject.toml` (or `ruff.toml` in repositories that are not Python packages). CI is the gate.
+This repository uses Ruff for formatting and linting, pinned in CI and configured in
+`pyproject.toml`.
 A local pre-commit hook is optional.
 
 ## Formatting
@@ -13,16 +13,7 @@ A local pre-commit hook is optional.
   The formatter does not change string values.
 
 ## Lint (`ruff check`)
-Baseline rule set for every repository:
-  E4, E7, E9, F    pyflakes and pycodestyle errors
-  W                whitespace
-  I                import order
-  B                bugbear (likely bugs)
-  UP               pyupgrade, limited by the target version
-  N                pep8-naming
-  C90              complexity, max-complexity 15
-  RUF100           unused noqa
-Per repository additions are listed in Repository settings (for example BLE, T20, S).
+The enabled rules and exceptions are listed in Repository settings below.
 A `# noqa: CODE` always carries a reason: `# noqa: BLE001 - thread boundary, logged`.
 
 ## Imports
@@ -87,7 +78,7 @@ A `# noqa: CODE` always carries a reason: `# noqa: BLE001 - thread boundary, log
   Never after a review round, fix number or model name (`_round2`, `_fix3`, `sol7`, `uxp12`, `grok_`).
 - Shared test helpers live in a helper module (`test_support/`, `tests/support.py`), never in another
   `test_*.py`.
-- Prefer behaviour assertions over asserting on exact source text. A test that reads source text
+- Prefer behavior assertions over asserting on exact source text. A test that reads source text
   asserts on the AST or on a token that the formatter cannot change.
 
 ## Repository settings
@@ -101,5 +92,5 @@ A `# noqa: CODE` always carries a reason: `# noqa: BLE001 - thread boundary, log
 | isort | `force-sort-within-sections = true`, `known-first-party = ["agiw_mcp"]` |
 | per-file ignores | `src/agiw_mcp/questions.py` E501 (consent disclosure text, hashed at runtime by `consent.disclosure_sha256`); `src/agiw_mcp/__main__.py` and `scripts/*.py` T20 (they print by design); `tests/support.py` N815 (`do_GET`/`do_POST` handler aliases) |
 | baseline | I001 is ignored in the 10 files listed in `pyproject.toml` whose imports are not sorted yet. Sorting reorders the AST, so it lands as its own change, and each file leaves the list when it is sorted. New files are checked. |
-| complexity exceptions | five functions carry `# noqa: C901 - <reason>`: `rpc.handle`, `rpc.serve`, `nisi.validate_request`, `nisi._bounded_run`, `config._validate` |
+| complexity exceptions | `rpc.handle`, `nisi.validate_request`, `nisi._bounded_run`, `config._validate`, `activity._record_jev_line`, `activity._append_nisi_line` carry `# noqa: C901` |
 | excluded paths | `src/agiw_mcp/vendor` (pinned Nisi bundle, hashed file by file in `vendor/nisi/manifest.json`) |

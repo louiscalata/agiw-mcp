@@ -13,7 +13,7 @@ import unittest
 from unittest import mock
 
 from support import ROOT, IsolatedTestCase, node_available, runner_result
-from test_rpc_progress import _Output, _session
+from test_support.rpc_session import _Output, _session, block_on_frame_id
 
 from agiw_mcp import nisi, rpc
 
@@ -253,15 +253,9 @@ await import(RUNNER);
         def make_queue(maxsize=0):
             return events if maxsize else queue_type(maxsize)
 
-        def hold_output(output, raw):
-            if json.loads(raw).get("id") == "hold":
-                held.set()
-                resume.wait(5)
-            return original_write(output, raw)
-
         with (
             mock.patch.object(rpc.queue, "Queue", side_effect=make_queue),
-            mock.patch.object(_Output, "write", hold_output),
+            mock.patch.object(_Output, "write", block_on_frame_id(original_write, held, resume, wait=5)),
             _session(self, events=()) as session,
         ):
             session.call("token")

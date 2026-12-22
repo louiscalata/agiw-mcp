@@ -3,16 +3,12 @@
 """Model calls use loopback node:http, not undici's 300s headers timeout."""
 
 import json
-import subprocess
-import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import unittest
 
-from support import IsolatedTestCase, node_available, runner_result
-
-from agiw_mcp import nisi
+from support import IsolatedTestCase, node_available, run_copied_nisi_runner
 
 
 class _DelayServer(ThreadingHTTPServer):
@@ -74,39 +70,13 @@ class LoopbackTimeoutTests(IsolatedTestCase):
         return server
 
     def run_runner(self, server, *, deadline_ms, undici_ms):
-        work = self.tmp / "run"
-        work.mkdir()
-        nisi._copy_verified(nisi.VENDOR_DIR, work)
-        node, _version = nisi.find_node()
-        request = {
-            "schema": 1,
-            "taskText": "change value",
-            "files": [{"path": "a.py", "content": "value = 0\n"}],
-            "allowedFiles": ["a.py"],
-            "acceptanceCriteria": ["change value"],
-            "assertions": [],
-            "repairBudget": 0,
-            "deadlineMs": deadline_ms,
-            "endpoint": f"http://127.0.0.1:{server.server_address[1]}/v1/chat/completions",
-            "authorModel": "author",
-            "reviewerModel": "reviewer",
-            "maxOutputTokens": 1000,
-            "language": "python",
-            "python": sys.executable,
-            "checkTimeoutMs": 1000,
-        }
-        env = nisi._child_env(node, str(work))
-        env["AGIW_MCP_UNDICI_HEADERS_TIMEOUT_MS"] = str(undici_ms)
-        done = subprocess.run(
-            [node, str(work / "runner.mjs")],
-            input=json.dumps(request).encode(),
-            capture_output=True,
-            cwd=work,
-            env=env,
+        return run_copied_nisi_runner(
+            self.tmp,
+            f"http://127.0.0.1:{server.server_address[1]}/v1/chat/completions",
+            deadline_ms=deadline_ms,
             timeout=40,
+            extra_env={"AGIW_MCP_UNDICI_HEADERS_TIMEOUT_MS": str(undici_ms)},
         )
-        self.assertIn(done.returncode, (0, 2), done.stderr.decode())
-        return runner_result(done.stdout), done.returncode
 
     def test_headers_withheld_past_the_configured_timeout_are_a_timeout(self):
         # Headers arrive 1.2s after the 0.4s deadline. Undici used to fail this as an

@@ -157,9 +157,9 @@ implemented here. The table does not cover every practice in that guide.
   that can be a file inside the project), can point the server at a directory
   they control and so choose a `config.json` that sets the key, and a
   `consent.json`, without writing the user's config directory.
-- A comma in the resolved temporary directory path refuses the run with
+- A comma or asterisk in the resolved temporary directory path refuses the run with
   `TEMP_DIR_UNSAFE`, since Node interprets file access allowlists as
-  comma-separated paths. Use a `TMPDIR` without a comma.
+  comma-separated paths with wildcard support. Use a `TMPDIR` without either character.
 - The runner uses a minimal environment: `PATH` (the Node directory and,
   on POSIX, `/usr/bin` and `/bin`), `HOME`, `TMPDIR`, `TMP` and `TEMP`
   (all pointing to the temporary directory), `LANG` (`C.UTF-8`) and

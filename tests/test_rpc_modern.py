@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import json
-import queue
 import threading
 import unittest
 from unittest import mock
@@ -13,6 +12,7 @@ from unittest import mock
 from support import NISI_EVENT as EVENT
 from support import IsolatedTestCase
 from test_support.rpc import INIT, exchange, frame
+from test_support.rpc_session import _Input, _Output
 
 from agiw_mcp import nisi, rpc
 
@@ -240,31 +240,6 @@ class RpcModernTests(IsolatedTestCase):
         )
         self.assertEqual(replies[0]["result"]["tools"], replies[1]["result"]["tools"])
         self.assertEqual([tool["name"] for tool in replies[1]["result"]["tools"]], TOOL_NAMES)
-
-
-class _Input:
-    def __init__(self):
-        self.frames = queue.Queue()
-
-    def readline(self, _limit):
-        return self.frames.get()
-
-    def send(self, message):
-        self.frames.put(json.dumps(message).encode("utf-8") + b"\n")
-
-    def close(self):
-        self.frames.put(b"")
-
-
-class _Output:
-    def __init__(self):
-        self.frames = queue.Queue()
-
-    def write(self, raw):
-        self.frames.put(json.loads(raw))
-
-    def flush(self):
-        pass
 
 
 class RpcModernProgressTests(IsolatedTestCase):

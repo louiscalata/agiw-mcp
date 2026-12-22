@@ -18,8 +18,8 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from support import SRC, IsolatedTestCase, subprocess_env
-from test_nisi_activity import ARGS, GOOD, POSIX
+from support import SRC, IsolatedTestCase, run_activity_append_crash, subprocess_env
+from test_support.nisi_activity import ARGS, GOOD, POSIX
 
 from agiw_mcp import activity, nisi
 from agiw_mcp.config import Config
@@ -459,40 +459,20 @@ class RecordHardeningTests(IsolatedTestCase):
 
     @FLOCK
     def test_writer_killed_during_append_leaves_a_recoverable_jsonl_tail(self):
-        script = r"""
-import os, signal, sys
-from agiw_mcp import activity
-real_open, real_write = os.open, os.write
-log_name = "nisi-activity.jsonl"
-fds = set()
-fields = {
-    "outcome": "COMPLETED", "inputFingerprint": "a" * 64,
-    "candidateFingerprint": "b" * 64, "repairAttempts": 0,
-    "sandbox": "none", "ticketed": False, "nisiVersion": "0.3.3", "elapsedMs": 1,
-}
-activity.record_nisi(**fields)
-def tracked_open(path, flags, *args, **kwargs):
-    fd = real_open(path, flags, *args, **kwargs)
-    if str(path).endswith(log_name):
-        fds.add(fd)
-    return fd
-def crash_after_prefix(fd, data):
-    if fd in fds:
-        real_write(fd, data[:min(int(sys.argv[1]), len(data) - 1)])
-        os.kill(os.getpid(), signal.SIGKILL)
-    return real_write(fd, data)
-activity.os.open = tracked_open
-activity.os.write = crash_after_prefix
-activity.record_nisi(**fields)
-"""
-        env = subprocess_env(self.config_dir, PYTHONPATH=str(SRC))
+        fields = {
+            "outcome": "COMPLETED",
+            "inputFingerprint": "a" * 64,
+            "candidateFingerprint": "b" * 64,
+            "repairAttempts": 0,
+            "sandbox": "none",
+            "ticketed": False,
+            "nisiVersion": "0.3.3",
+            "elapsedMs": 1,
+        }
         prefix_lengths = (1, 2, 5, 6, 9, 64, 200, 300)
         for index, prefix_length in enumerate(prefix_lengths):
-            process = subprocess.run(
-                [sys.executable, "-B", "-c", script, str(prefix_length)],
-                env=env,
-                cwd=str(SRC),
-                timeout=15,
+            process = run_activity_append_crash(
+                self.config_dir, "record_nisi", activity.NISI_LOG_FILE, prefix_length, fields
             )
             self.assertLess(process.returncode, 0)
             crashed = self.log.read_bytes()
@@ -631,32 +611,26 @@ activity.record_nisi(**fields)
         self.assertEqual(stat.S_IMODE(self.config_dir.stat().st_mode), 0o755)
 
     @POSIX
-    def test_directory_identity_is_checked_after_open(self):
+    def test_directory_identity_and_type_are_checked_after_open(self):
         real_fstat = os.fstat
 
-        def different_directory(fd):
+        def lie(fd, kind):
             info = real_fstat(fd)
-            if stat.S_ISDIR(info.st_mode):
+            if not stat.S_ISDIR(info.st_mode):
+                return info
+            if kind == "identity":
                 return SimpleNamespace(st_mode=info.st_mode, st_dev=info.st_dev, st_ino=info.st_ino + 1)
-            return info
+            return SimpleNamespace(st_mode=stat.S_IFREG | 0o600, st_dev=info.st_dev, st_ino=info.st_ino)
 
-        with mock.patch.object(activity.os, "fstat", side_effect=different_directory):
-            self.assertFalse(activity.record_nisi(**GOOD))
-        self.assertEqual(list(self.config_dir.iterdir()), [])
+        for kind in ("identity", "type"):
+            with self.subTest(kind=kind):
 
-    @POSIX
-    def test_directory_type_is_checked_after_open(self):
-        real_fstat = os.fstat
+                def side_effect(fd, kind=kind):
+                    return lie(fd, kind)
 
-        def not_a_directory(fd):
-            info = real_fstat(fd)
-            if stat.S_ISDIR(info.st_mode):
-                return SimpleNamespace(st_mode=stat.S_IFREG | 0o600, st_dev=info.st_dev, st_ino=info.st_ino)
-            return info
-
-        with mock.patch.object(activity.os, "fstat", side_effect=not_a_directory):
-            self.assertFalse(activity.record_nisi(**GOOD))
-        self.assertEqual(list(self.config_dir.iterdir()), [])
+                with mock.patch.object(activity.os, "fstat", side_effect=side_effect):
+                    self.assertFalse(activity.record_nisi(**GOOD))
+                self.assertEqual(list(self.config_dir.iterdir()), [])
 
     @POSIX
     def test_directory_swap_after_open_keeps_operations_in_the_opened_directory(self):
@@ -836,37 +810,36 @@ class LogNormalizationTests(IsolatedTestCase):
         self.assertTrue(path.is_file(), "validated calls must retain a safe activity line")
         return [json.loads(line) for line in path.read_bytes().splitlines()]
 
-    def test_bad_repair_counts_are_recorded_as_null_without_changing_result(self):
+    def test_bad_repair_counts_and_unknown_sandboxes_are_recorded_as_null(self):
         config = Config(nisi_activity_log=True)
-        for value in (True, False, -1, 1001, 1.5, "0", [], {}, None):
-            with self.subTest(value=value):
-                result = {**GOOD, "repairAttempts": value}
-                with mock.patch.object(nisi, "_admit_and_run", return_value=result):
-                    self.assertIs(nisi.run(dict(ARGS), config), result)
+        cases = (
+            ("repairAttempts", (True, False, -1, 1001, 1.5, "0", [], {}, None)),
+            ("sandbox", (True, False, 0, 1, "unexpected", "none\n", [], {}, None)),
+        )
+        for field, values in cases:
+            for value in values:
+                with self.subTest(field=field, value=value):
+                    result = {**GOOD, field: value}
+                    with mock.patch.object(nisi, "_admit_and_run", return_value=result):
+                        self.assertIs(nisi.run(dict(ARGS), config), result)
         entries = self.entries()
-        self.assertEqual(len(entries), 9)
-        self.assertTrue(all(entry["repairAttempts"] is None for entry in entries))
+        self.assertEqual(len(entries), 18)
+        self.assertTrue(all(entry["repairAttempts"] is None for entry in entries[:9]))
+        self.assertTrue(all(entry["sandbox"] == "node-permission" for entry in entries[:9]))
+        self.assertTrue(all(entry["sandbox"] is None for entry in entries[9:]))
+        self.assertTrue(all(entry["repairAttempts"] == 0 for entry in entries[9:]))
 
-    def test_valid_repair_count_boundaries_are_preserved(self):
+    def test_valid_repair_and_sandbox_boundaries_are_preserved(self):
         for value in (0, 1000):
             nisi._log_run(time.monotonic(), False, {**GOOD, "repairAttempts": value})
-        self.assertEqual([entry["repairAttempts"] for entry in self.entries()], [0, 1000])
-
-    def test_unknown_sandbox_is_recorded_as_null_without_changing_result(self):
-        config = Config(nisi_activity_log=True)
-        for value in (True, False, 0, 1, "unexpected", "none\n", [], {}, None):
-            with self.subTest(value=value):
-                result = {**GOOD, "sandbox": value}
-                with mock.patch.object(nisi, "_admit_and_run", return_value=result):
-                    self.assertIs(nisi.run(dict(ARGS), config), result)
-        entries = self.entries()
-        self.assertEqual(len(entries), 9)
-        self.assertTrue(all(entry["sandbox"] is None for entry in entries))
-
-    def test_valid_sandbox_labels_are_preserved(self):
         for value in ("none", "node-permission"):
             nisi._log_run(time.monotonic(), False, {**GOOD, "sandbox": value})
-        self.assertEqual([entry["sandbox"] for entry in self.entries()], ["none", "node-permission"])
+        entries = self.entries()
+        self.assertEqual([entry["repairAttempts"] for entry in entries], [0, 1000, 0, 0])
+        self.assertEqual(
+            [entry["sandbox"] for entry in entries],
+            ["node-permission", "node-permission", "none", "node-permission"],
+        )
 
 
 if __name__ == "__main__":

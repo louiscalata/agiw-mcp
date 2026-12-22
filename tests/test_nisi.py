@@ -507,40 +507,24 @@ class NisiEndToEndTests(IsolatedTestCase):
         check()
 
     @unittest.skipIf(os.name != "posix", "fake runner uses a shebang script")
-    def test_comma_in_temp_path_is_refused(self):
-        fake = write_fake_node(self.tmp / "bin", FakeRunnerTests.FLAGGED_RUNNER % "ok")
-        self.write_config(author_model="author-model", reviewer_model="reviewer-model")
-        parent = self.tmp / "a,b"
-        parent.mkdir()
-        nisi._FLAG_CACHE.clear()
-        self.addCleanup(nisi._FLAG_CACHE.clear)
-        with mock.patch.object(nisi, "find_node", return_value=(str(fake), (22, 0, 0))):
-            with self.assertRaises(ToolError) as ctx:
-                nisi.run(
-                    {"task": "Fix add", "files": [{"path": "calc.py", "content": BROKEN}]},
-                    load_config(),
-                    temp_parent=str(parent),
-                )
-        self.assertEqual(ctx.exception.code, "TEMP_DIR_UNSAFE")
-        self.assertEqual(os.listdir(parent), [])
-
-    @unittest.skipIf(os.name != "posix", "fake runner uses a shebang script")
-    def test_asterisk_in_temp_path_is_refused(self):
-        fake = write_fake_node(self.tmp / "bin-star", FakeRunnerTests.FLAGGED_RUNNER % "ok")
-        self.write_config(author_model="author-model", reviewer_model="reviewer-model")
-        parent = self.tmp / "a*b"
-        parent.mkdir()
-        nisi._FLAG_CACHE.clear()
-        self.addCleanup(nisi._FLAG_CACHE.clear)
-        with mock.patch.object(nisi, "find_node", return_value=(str(fake), (22, 0, 0))):
-            with self.assertRaises(ToolError) as ctx:
-                nisi.run(
-                    {"task": "Fix add", "files": [{"path": "calc.py", "content": BROKEN}]},
-                    load_config(),
-                    temp_parent=str(parent),
-                )
-        self.assertEqual(ctx.exception.code, "TEMP_DIR_UNSAFE")
-        self.assertEqual(os.listdir(parent), [])
+    def test_comma_or_asterisk_in_temp_path_is_refused_for_node_permission_allowlist(self):
+        for mark, bin_name in ((",", "bin"), ("*", "bin-star")):
+            with self.subTest(mark=mark):
+                fake = write_fake_node(self.tmp / bin_name, FakeRunnerTests.FLAGGED_RUNNER % "ok")
+                self.write_config(author_model="author-model", reviewer_model="reviewer-model")
+                parent = self.tmp / f"a{mark}b"
+                parent.mkdir()
+                nisi._FLAG_CACHE.clear()
+                self.addCleanup(nisi._FLAG_CACHE.clear)
+                with mock.patch.object(nisi, "find_node", return_value=(str(fake), (22, 0, 0))):
+                    with self.assertRaises(ToolError) as ctx:
+                        nisi.run(
+                            {"task": "Fix add", "files": [{"path": "calc.py", "content": BROKEN}]},
+                            load_config(),
+                            temp_parent=str(parent),
+                        )
+                self.assertEqual(ctx.exception.code, "TEMP_DIR_UNSAFE")
+                self.assertEqual(os.listdir(parent), [])
 
     @unittest.skipIf(os.name != "posix", "fake runner uses a shebang script")
     def test_permission_flag_detection(self):
