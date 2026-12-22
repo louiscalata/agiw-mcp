@@ -256,10 +256,14 @@ class FakeModelServer(FakeServer):
         return 404, {"error": "not found"}
 
 
-def jev_answers(phase: str, values: dict | None = None, model: str = "jev-1.14.0") -> dict:
+def jev_answers(phase: str, values: dict | None = None, model: str | None = None) -> dict:
     """A well-formed Jev response for the fixed questions; values maps id -> number."""
+    from agiw_mcp.config import DEFAULT_JEV_MODEL
     from agiw_mcp.questions import QUESTIONS
 
+    # An omitted model follows the product default, so a success reply is not a mismatch.
+    if model is None:
+        model = DEFAULT_JEV_MODEL
     answers = {}
     for qid, question in QUESTIONS[phase].items():
         value = (values or {}).get(qid, 0.1 if question["type"] == "noul" else 0)
