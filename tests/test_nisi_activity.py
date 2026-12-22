@@ -9,6 +9,8 @@ rotates above 1 MiB, and a write failure never fails the tool.
 
 import json
 import os
+import random
+import re
 import stat
 import unittest
 from unittest import mock
@@ -21,7 +23,16 @@ from support import (
     write_fake_node,
     write_sized_log,
 )
-from test_support.nisi_activity import ARGS, GOOD, HEX, POSIX, SECRET_TASK
+from test_support.nisi_activity import (
+    ARGS,
+    GOOD,
+    HEX,
+    POSIX,
+    SECRET_TASK,
+    FixedDatetime,
+    expected_line,
+    generated_fields,
+)
 
 from agiw_mcp import activity, jev, nisi, tools
 from agiw_mcp.config import Config, load_config
@@ -152,6 +163,28 @@ class ConfigKeyTests(IsolatedTestCase):
         self.assertIs(result["config"]["nisi_activity_log"], False)
 
 
+def oracle_accepts(fields: dict) -> bool:
+    if set(fields) != set(GOOD):
+        return False
+    for key in ("inputFingerprint", "candidateFingerprint"):
+        value = fields[key]
+        if value is not None and not (type(value) is str and re.fullmatch("[a-f0-9]{64}", value)):
+            return False
+    repairs = fields["repairAttempts"]
+    sandbox = fields["sandbox"]
+    return bool(
+        type(fields["outcome"]) is str
+        and re.fullmatch("[A-Z0-9_]{1,64}", fields["outcome"])
+        and (repairs is None or (type(repairs) is int and 0 <= repairs <= 1000))
+        and (sandbox is None or (type(sandbox) is str and sandbox in ("none", "node-permission")))
+        and type(fields["ticketed"]) is bool
+        and type(fields["nisiVersion"]) is str
+        and re.fullmatch(r"[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}", fields["nisiVersion"])
+        and type(fields["elapsedMs"]) is int
+        and fields["elapsedMs"] >= 0
+    )
+
+
 class AllowlistTests(IsolatedTestCase):
     def setUp(self):
         super().setUp()
@@ -162,6 +195,26 @@ class AllowlistTests(IsolatedTestCase):
         entry = json.loads(self.log.read_text(encoding="utf-8"))
         self.assertEqual(set(entry), FIELDS)
         self.assertRegex(entry["at"], r"\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\Z")
+
+    @mock.patch.object(activity.dt, "datetime", FixedDatetime)
+    def test_golden_records_match_exact_serialized_bytes(self):
+        golden = {**GOOD, "candidateFingerprint": "b" * 64}
+        variants = [golden, {**golden, "repairAttempts": None, "sandbox": None}, {**golden, "repairAttempts": 1000}]
+        for fields in variants:
+            self.assertTrue(activity.record_nisi(**fields))
+        self.assertEqual(self.log.read_bytes(), b"".join(expected_line(fields) for fields in variants))
+
+    @mock.patch.object(activity.dt, "datetime", FixedDatetime)
+    def test_generated_records_match_acceptance_and_byte_oracles(self):
+        rng = random.Random(20261116)
+        expected = bytearray()
+        for index in range(4000):
+            fields = generated_fields(rng, index)
+            accepted = oracle_accepts(fields)
+            self.assertIs(activity.record_nisi(**fields), accepted, f"case {index}")
+            if accepted:
+                expected.extend(expected_line(fields))
+        self.assertEqual(self.log.read_bytes(), expected)
 
     def test_nulls_are_accepted_where_the_design_allows_them(self):
         refused = {**GOOD, "inputFingerprint": None, "candidateFingerprint": None, "repairAttempts": None}
