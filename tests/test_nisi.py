@@ -508,7 +508,6 @@ class NisiEndToEndTests(IsolatedTestCase):
 
     @unittest.skipIf(os.name != "posix", "fake runner uses a shebang script")
     def test_comma_or_asterisk_in_temp_path_is_refused_for_node_permission_allowlist(self):
-        # Node's permission allow-list treats a comma as a separator and an asterisk as a wildcard.
         for mark, bin_name in ((",", "bin"), ("*", "bin-star")):
             with self.subTest(mark=mark):
                 fake = write_fake_node(self.tmp / bin_name, FakeRunnerTests.FLAGGED_RUNNER % "ok")
