@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import random
 
 STAMP = "2026-01-02T03:04:05Z"
@@ -17,7 +18,9 @@ class FixedDatetime(dt.datetime):
 
 
 def expected_line(fields: dict) -> bytes:
-    return (json.dumps({"at": STAMP, **fields}, sort_keys=True, separators=(",", ":")) + "\n").encode("ascii")
+    # The log is opened in text mode on Windows, so a line ends in CRLF there.
+    line = json.dumps({"at": STAMP, **fields}, sort_keys=True, separators=(",", ":"))
+    return (line + os.linesep).encode("ascii")
 
 
 def good_fields(rng: random.Random) -> dict:
