@@ -203,6 +203,32 @@ class CheckPythonRunTests(IsolatedTestCase):
         self.assertNotIn("python", schema["properties"])
         self.assertNotIn("check_python", schema["properties"])
 
+    def test_unset_checker_version_omits_prerelease_suffix(self):
+        # The runner fingerprints pythonVersion. A suffix here would not match the probe of this interpreter.
+        suffixed = _python_xyz() + "rc1 (tags/v" + _python_xyz() + "rc1:0)"
+        captured = {}
+
+        def capture_run(argv, *, data, cwd, env, timeout):
+            captured["payload"] = json.loads(data)
+            body = {"kind": "agiw-mcp.nisi-run.v1", "report": {"outcome": "FAILED"}, "inputFingerprint": "ab" * 32}
+            return 0, (json.dumps(body) + "\n").encode("utf-8"), "exited"
+
+        config = Config(author_model="author-model", reviewer_model="reviewer-model")
+        with (
+            mock.patch.object(nisi.sys, "version", suffixed),
+            mock.patch.object(nisi, "find_node", return_value=GOOD_NODE),
+            mock.patch.object(nisi, "permission_base", return_value=["--permission"]),
+            mock.patch.object(nisi, "permission_flags", return_value=(["--permission"], "node-permission")),
+            mock.patch.object(nisi, "_bounded_run", side_effect=capture_run),
+        ):
+            result = nisi.run(ARGS, config, temp_parent=str(self.parent))
+            request = nisi.validate_request(ARGS)
+            omitted = nisi._summarize({"report": {"outcome": "FAILED"}}, request, "none")
+        self.assertNotEqual(suffixed.split()[0], _python_xyz())
+        self.assertEqual(captured["payload"]["pythonVersion"], _python_xyz())
+        self.assertEqual(result["pythonCheckerVersion"], _python_xyz())
+        self.assertEqual(omitted["pythonCheckerVersion"], _python_xyz())
+
 
 class CheckPythonReadinessTests(IsolatedTestCase):
     def setUp(self):

@@ -259,6 +259,12 @@ def probe_check_python(path: str) -> str:
     return match.group(1).decode("ascii")
 
 
+def _running_python_version() -> str:
+    # The isolated probe prints version_info[:3]. A prerelease tag on sys.version
+    # would make an unset checker disagree with that probe and change the fingerprint.
+    return ".".join(str(part) for part in sys.version_info[:3])
+
+
 _FLAG_CACHE: dict[str, list[str] | None] = {}
 _PERMISSION_SWITCHES = frozenset({"--permission", "--experimental-permission"})
 
@@ -802,7 +808,7 @@ def _run_validated(request: dict, config: Config, temp_parent: str | None) -> di
     if permission_base(node) is None and not config.allow_unsandboxed_nisi:
         raise _sandbox_unavailable()
     python_version = (
-        probe_check_python(config.check_python) if config.check_python is not None else sys.version.split()[0]
+        probe_check_python(config.check_python) if config.check_python is not None else _running_python_version()
     )
     try:
         verify_vendor()
@@ -948,7 +954,7 @@ def _summarize(
         "runId": report.get("runId"),
         "taskFingerprint": report.get("taskFingerprint"),
         "inputFingerprint": result.get("inputFingerprint"),
-        "pythonCheckerVersion": python_version if python_version is not None else sys.version.split()[0],
+        "pythonCheckerVersion": python_version if python_version is not None else _running_python_version(),
         "candidateFingerprint": report.get("candidateFingerprint"),
         "modelReceipts": result.get("receipts") if isinstance(result.get("receipts"), dict) else {},
         "nisiVersion": NISI_VERSION,
