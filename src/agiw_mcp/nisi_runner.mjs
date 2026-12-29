@@ -29,10 +29,10 @@ const PYTHON_CHECK = [
   'try:',
   '    compile(source, "<candidate>", "exec")',
   'except SyntaxError as error:',
-  '    sys.stdout.write("%s (line %s)" % (error.msg, error.lineno))',
+  '    sys.stdout.buffer.write(("%s (line %s)" % (error.msg, error.lineno)).encode("utf-8", "replace"))',
   '    sys.exit(1)',
   'except (ValueError, MemoryError, RecursionError) as error:',
-  '    sys.stdout.write(type(error).__name__)',
+  '    sys.stdout.buffer.write(type(error).__name__.encode("utf-8"))',
   '    sys.exit(1)',
 ].join('\n');
 
