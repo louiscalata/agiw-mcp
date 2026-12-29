@@ -163,15 +163,18 @@ def verify_vendor(root: Path | None = None) -> dict:
 
 def _copy_verified(root: Path, destination: Path) -> None:
     """Copy exactly the manifest's files, hashing the bytes that are written."""
-    manifest = _manifest(root)
-    target_root = destination / "nisi"
-    _write_new(target_root / "manifest.json", _regular_bytes(root / "manifest.json", 65536))
-    for name, digest in manifest["files"].items():
-        data = _regular_bytes(root / "package" / name)
-        if hashlib.sha256(data).hexdigest() != digest:
-            raise NisiError("NISI_HASH_MISMATCH")
-        _write_new(target_root / "package" / name, data)
-    _write_new(destination / "runner.mjs", _regular_bytes(RUNNER, 1024 * 1024))
+    try:
+        manifest = _manifest(root)
+        target_root = destination / "nisi"
+        _write_new(target_root / "manifest.json", _regular_bytes(root / "manifest.json", 65536))
+        for name, digest in manifest["files"].items():
+            data = _regular_bytes(root / "package" / name)
+            if hashlib.sha256(data).hexdigest() != digest:
+                raise NisiError("NISI_HASH_MISMATCH")
+            _write_new(target_root / "package" / name, data)
+        _write_new(destination / "runner.mjs", _regular_bytes(RUNNER, 1024 * 1024))
+    except (OSError, ValueError, UnicodeError):
+        raise NisiError("NISI_UNREADABLE") from None
 
 
 def _write_new(path: Path, data: bytes) -> None:
@@ -266,7 +269,16 @@ def _running_python_version() -> str:
 
 
 _FLAG_CACHE: dict[str, list[str] | None] = {}
+_FLAG_CACHE_STAMP: dict[str, tuple[int, int, int, int] | None] = {}
 _PERMISSION_SWITCHES = frozenset({"--permission", "--experimental-permission"})
+
+
+def _node_stamp(node: str) -> tuple[int, int, int, int] | None:
+    try:
+        info = os.stat(node)
+    except OSError:
+        return None
+    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns)
 
 
 def permission_base(node: str) -> list[str] | None:
@@ -275,7 +287,8 @@ def permission_base(node: str) -> list[str] | None:
     A failed probe is never cached and never means "no sandbox": NODE_UNAVAILABLE is raised instead.
     "Lists none" is not cached either, so a Node replaced in place by one that lists the flag is
     accepted without restarting the server."""
-    if node not in _FLAG_CACHE:
+    stamp = _node_stamp(node)
+    if node not in _FLAG_CACHE or _FLAG_CACHE_STAMP.get(node) != stamp:
         try:
             done = subprocess.run(
                 [node, "--help"],
@@ -302,10 +315,13 @@ def permission_base(node: str) -> list[str] | None:
         else:
             base = None
         if base is None:
+            _FLAG_CACHE.pop(node, None)
+            _FLAG_CACHE_STAMP.pop(node, None)
             return None
         if "--allow-net" in text:
             base = base + ["--allow-net"]
         _FLAG_CACHE[node] = base
+        _FLAG_CACHE_STAMP[node] = stamp
     return list(_FLAG_CACHE[node])
 
 
@@ -482,6 +498,20 @@ def _kill_tree(proc: subprocess.Popen) -> None:
         if os.name == "posix":
             os.killpg(proc.pid, signal.SIGKILL)
         else:
+            # proc.kill() alone leaves Node's checker children running, and they keep the temp directory locked.
+            # Named by its full path: a bare name is looked up in the current directory before System32.
+            system_root = os.environ.get("SystemRoot") or r"C:\Windows"
+            try:
+                subprocess.run(
+                    [os.path.join(system_root, "System32", "taskkill.exe"), "/F", "/T", "/PID", str(proc.pid)],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=5,
+                    check=False,
+                )
+            except (OSError, subprocess.SubprocessError):
+                pass
             proc.kill()
     except OSError:
         pass
