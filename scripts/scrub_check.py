@@ -81,6 +81,8 @@ def _allowlisted_lines(path: Path, lines: list[str]) -> set[int]:
 def scan(root: Path) -> list[tuple[str, int, str]]:
     findings = []
     root = root.resolve()
+    if not root.is_dir():
+        raise NotADirectoryError(f"scrub root is not an existing directory: {root}")
     for base, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.endswith(SKIP_SUFFIXES))
         for name in sorted(files):

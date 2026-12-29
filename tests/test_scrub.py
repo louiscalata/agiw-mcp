@@ -30,6 +30,13 @@ SAMPLES = {
 
 
 class ScrubTests(IsolatedTestCase):
+    def test_a_root_that_is_not_a_directory_fails(self):
+        plain = self.tmp / "file.txt"
+        plain.write_text("nothing to see\n", encoding="utf-8")
+        for root in (self.tmp / "missing", plain):
+            with self.subTest(root=root.name), self.assertRaises(NotADirectoryError):
+                scrub_check.scan(root)
+
     def test_repository_is_clean(self):
         findings = scrub_check.scan(ROOT)
         self.assertEqual(findings, [], "\n".join(f"{p}:{n}: {r}" for p, n, r in findings))
