@@ -23,6 +23,10 @@ class NetTests(IsolatedTestCase):
             opener.return_value.open.return_value = response
             return net.request_json("http://127.0.0.1:1235/x", timeout=3.0, max_bytes=max_bytes)
 
+    def test_a_url_that_cannot_be_parsed_is_refused(self):
+        with self.assertRaises(net.NetworkRefused):
+            net.guard("http://[::1/models")
+
     def test_invalid_json_responses_are_refused(self):
         for raw in (b'{"x":1,"x":2}', b'{"x":NaN}', b'{"x":Infinity}', b'{"x":-Infinity}', b"{broken", b"\xff"):
             with self.subTest(raw=raw):
