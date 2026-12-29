@@ -106,7 +106,13 @@ def is_loopback_url(url: str) -> bool:
 
 
 def guard(url: str) -> None:
-    if not isinstance(url, str) or urlsplit(url).scheme not in ("http", "https"):
+    if not isinstance(url, str):
+        raise NetworkRefused("unsupported URL")
+    try:
+        scheme = urlsplit(url).scheme
+    except ValueError:
+        raise NetworkRefused("unsupported URL") from None
+    if scheme not in ("http", "https"):
         raise NetworkRefused("unsupported URL")
     if test_mode() and not is_loopback_url(url):
         raise NetworkRefused("test mode refuses non-loopback URLs")
