@@ -99,7 +99,8 @@ def config_dir() -> Path:
         return Path.home() / "Library" / "Application Support" / APP_DIR_NAME
     if os.name == "nt":
         base = os.environ.get("APPDATA")
-        return (Path(base) if base else Path.home() / "AppData" / "Roaming") / APP_DIR_NAME
+        # A relative value would put consent and logs under the current directory: ignore it, as for XDG below.
+        return (Path(base) if base and Path(base).is_absolute() else Path.home() / "AppData" / "Roaming") / APP_DIR_NAME
     base = os.environ.get("XDG_CONFIG_HOME")
     if base and Path(base).is_absolute():
         return Path(base) / APP_DIR_NAME
@@ -333,7 +334,7 @@ def config_file_path() -> Path:
 
 
 def ensure_private_dir(path: Path) -> None:
-    if not path.parent.exists():
+    if path.parent != path and not path.parent.exists():
         ensure_private_dir(path.parent)
     path.mkdir(mode=0o700, exist_ok=True)
     if os.name == "posix":

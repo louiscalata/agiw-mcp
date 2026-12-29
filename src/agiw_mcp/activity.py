@@ -93,17 +93,20 @@ class _NisiRollbackError(OSError):
     """A partial write could not be rolled back; the caller writes the damaged marker."""
 
 
-def _prepare_nisi_directory(directory: Path) -> os.stat_result:
+def _prepare_nisi_directory(directory: Path, *, _leaf: bool = True) -> os.stat_result:
     """Create missing directories privately, preserving existing modes and refusing a linked config directory."""
+    stat_fn = os.lstat if _leaf else os.stat
     try:
-        info = os.lstat(directory)
+        info = stat_fn(directory)
     except FileNotFoundError:
-        _prepare_nisi_directory(directory.parent)
+        if directory.parent == directory:
+            raise
+        _prepare_nisi_directory(directory.parent, _leaf=False)
         try:
             os.mkdir(directory, 0o700)
         except FileExistsError:
             pass
-        info = os.lstat(directory)
+        info = stat_fn(directory)
     if not stat.S_ISDIR(info.st_mode):
         raise OSError("The activity directory is not a directory.")
     return info
