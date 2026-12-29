@@ -48,14 +48,16 @@ class NisiRunErrorTests(IsolatedTestCase):
         self.assertEqual(caught.exception.code, "NISI_UNREADABLE")
 
     def test_windows_kills_the_whole_process_tree(self):
+        taskkill = os.path.join("D:\\Windows", "System32", "taskkill.exe")
         for failure in (None, subprocess.TimeoutExpired("taskkill", 5), FileNotFoundError("taskkill")):
             with self.subTest(failure=failure):
                 proc = mock.Mock(pid=4242)
                 with (
                     mock.patch.object(nisi.os, "name", "nt"),
+                    mock.patch.dict(nisi.os.environ, {"SystemRoot": "D:\\Windows"}),
                     mock.patch.object(nisi.subprocess, "run", side_effect=failure) as run,
                 ):
                     nisi._kill_tree(proc)
 
-                self.assertEqual(run.call_args.args[0], ["taskkill", "/F", "/T", "/PID", "4242"])
+                self.assertEqual(run.call_args.args[0], [taskkill, "/F", "/T", "/PID", "4242"])
                 proc.kill.assert_called_once_with()

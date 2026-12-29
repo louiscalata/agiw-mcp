@@ -499,9 +499,11 @@ def _kill_tree(proc: subprocess.Popen) -> None:
             os.killpg(proc.pid, signal.SIGKILL)
         else:
             # proc.kill() alone leaves Node's checker children running, and they keep the temp directory locked.
+            # Named by its full path: a bare name is looked up in the current directory before System32.
+            system_root = os.environ.get("SystemRoot") or r"C:\Windows"
             try:
                 subprocess.run(
-                    ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                    [os.path.join(system_root, "System32", "taskkill.exe"), "/F", "/T", "/PID", str(proc.pid)],
                     stdin=subprocess.DEVNULL,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
