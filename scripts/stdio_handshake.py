@@ -67,7 +67,7 @@ def handshake(command: list[str]) -> dict:
     if len(replies) != 2:
         _fail(f"expected 2 replies, got {len(replies)}")
     initialized, listed = replies
-    result = initialized.get("result") if initialized.get("id") == 1 else None
+    result = initialized.get("result") if isinstance(initialized, dict) and initialized.get("id") == 1 else None
     info = result.get("serverInfo") if isinstance(result, dict) else None
     if (
         not isinstance(result, dict)
@@ -77,8 +77,13 @@ def handshake(command: list[str]) -> dict:
         or not info.get("version")
     ):
         _fail("unexpected initialize result")
-    tools = listed.get("result", {}).get("tools") if listed.get("id") == 2 else None
-    names = tuple(tool.get("name") for tool in tools) if isinstance(tools, list) else ()
+    listed_result = listed.get("result") if isinstance(listed, dict) and listed.get("id") == 2 else None
+    tools = listed_result.get("tools") if isinstance(listed_result, dict) else None
+    names = (
+        tuple(tool.get("name") for tool in tools)
+        if isinstance(tools, list) and all(isinstance(tool, dict) for tool in tools)
+        else ()
+    )
     if names != TOOL_NAMES:
         _fail("unexpected tools/list")
     return {

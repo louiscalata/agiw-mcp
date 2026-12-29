@@ -9,12 +9,34 @@ from support import IsolatedTestCase, ROOT, subprocess_env
 
 from agiw_mcp import __version__
 
+_handshake_spec = importlib.util.spec_from_file_location("stdio_handshake", ROOT / "scripts" / "stdio_handshake.py")
+stdio_handshake = importlib.util.module_from_spec(_handshake_spec)
+_handshake_spec.loader.exec_module(stdio_handshake)
+
 _spec = importlib.util.spec_from_file_location("suite_compat", ROOT / "scripts" / "suite_compat.py")
 suite_compat = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(suite_compat)
 
 
 class StdioHandshakeTests(IsolatedTestCase):
+    def test_a_null_result_fails_with_a_message(self):
+        initialized = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "result": {
+                "protocolVersion": stdio_handshake.PROTOCOL,
+                "serverInfo": {"name": "agiw-mcp", "version": __version__},
+            },
+        }
+        replies = [initialized, {"jsonrpc": "2.0", "id": 2, "result": None}]
+        lines = "".join(json.dumps(reply) + "\n" for reply in replies)
+        script = f"import sys; sys.stdin.read(); sys.stdout.write({lines!r})"
+
+        with self.assertRaises(SystemExit) as caught:
+            stdio_handshake.handshake([sys.executable, "-c", script])
+
+        self.assertEqual(caught.exception.code, 1)
+
     def test_module_entry_point_lists_tools(self):
         script = ROOT / "scripts" / "stdio_handshake.py"
         done = subprocess.run(
